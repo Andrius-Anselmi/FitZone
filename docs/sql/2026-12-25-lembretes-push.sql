@@ -85,14 +85,18 @@ grant execute on function public.remover_inscricao_push(text) to authenticated;
 
 
 -- PASSO 3 — Extensões e segredos do agendamento.
--- Troque os dois textos COLE_AQUI antes de rodar:
+-- Troque os três textos COLE_AQUI antes de rodar:
 --   URL do projeto: a mesma de VITE_SUPABASE_URL, no arquivo .env.local
+--   chave pública: a mesma de VITE_SUPABASE_ANON_KEY, no arquivo .env.local
+--     (já vai no app de todo morador; serve só para o Supabase deixar a
+--     chamada chegar na função, mesmo com "Verify JWT" ligado)
 --   segredo: o valor de CRON_SECRET, no arquivo supabase/segredos-push.local
 
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
 select vault.create_secret('COLE_AQUI_A_URL_DO_PROJETO', 'url_projeto');
+select vault.create_secret('COLE_AQUI_A_CHAVE_PUBLICA', 'chave_publica_app');
 select vault.create_secret('COLE_AQUI_O_CRON_SECRET', 'segredo_cron_lembrete');
 
 
@@ -107,6 +111,8 @@ select cron.schedule(
             where name = 'url_projeto') || '/functions/v1/lembrete-reservas',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                     where name = 'chave_publica_app'),
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets
                         where name = 'segredo_cron_lembrete')
     ),
@@ -118,8 +124,9 @@ select cron.schedule(
 
 -- PASSO 5 — Conferência, uns 10 minutos depois do passo 4.
 -- O esperado é status_code 200 e conteúdo como {"enviados":0} (ou mais,
--- se havia reserva na janela). 401 = segredo diferente entre o Vault e a
--- Edge Function; 404 = a função não foi publicada com esse nome.
+-- se havia reserva na janela). 401 com {"erro":"Não autorizado."} = segredo
+-- diferente entre o Vault e a Edge Function; 401 com "Missing authorization
+-- header" = chave pública errada; 404 = a função não tem esse nome.
 
 select jobname, schedule, active from cron.job where jobname = 'lembrete-reservas';
 

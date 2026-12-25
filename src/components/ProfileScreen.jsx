@@ -402,7 +402,7 @@ export default function ProfileScreen({ active }) {
           <BellIcon size={20} />
         </span>
         <div className="pf-reminder-text">
-          <strong>Lembrete 1 hora antes</strong>
+          <strong>Lembrete 15 minutos antes</strong>
           <span>{REMINDER_HINTS[reminder.status]}</span>
         </div>
         {(reminder.status === "on" || reminder.status === "off") && (
@@ -410,7 +410,7 @@ export default function ProfileScreen({ active }) {
             type="button"
             role="switch"
             aria-checked={reminder.status === "on"}
-            aria-label="Lembrete 1 hora antes do treino"
+            aria-label="Lembrete 15 minutos antes do treino"
             className={`pf-switch ${reminder.status === "on" ? "is-on" : ""}`}
             disabled={reminder.busy}
             onClick={toggleReminder}

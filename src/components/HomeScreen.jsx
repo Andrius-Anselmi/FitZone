@@ -102,7 +102,7 @@ export default function HomeScreen({ active = true }) {
     const failure = await reminder.enable();
     showToast(
       failure ||
-        "Lembrete ativado. Você será avisado 1 hora antes de cada reserva.",
+        "Lembrete ativado. Você será avisado 15 minutos antes de cada reserva.",
     );
   }
 
@@ -792,7 +792,7 @@ export default function HomeScreen({ active = true }) {
             </span>
             <div className="reminder-text">
               <strong>Lembrete do treino</strong>
-              <span>Receba um aviso 1 hora antes de cada reserva.</span>
+              <span>Receba um aviso 15 minutos antes de cada reserva.</span>
             </div>
             <div className="reminder-actions">
               <button

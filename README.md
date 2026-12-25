@@ -167,7 +167,7 @@ sequenceDiagram
 | Encerramento da reserva | **10 min** antes do início |
 | Horário bloqueado | Indisponível para moradores |
 | Cancelamento | Só **antes do início** do horário |
-| Lembrete por push | Entre **45 e 60 min** antes do início |
+| Lembrete por push | **15 min** antes do início |
 | Treino concluído | Conta após o **horário de término** |
 | Semanas seguidas | Semanas (seg a dom) com **≥ 1 treino concluído** |
 
@@ -333,7 +333,7 @@ npm run dev
 - [x] Perfil com foto enquadrada, resumo e sequência semanal
 - [x] Histórico por semana e por mês
 - [x] Anotação por treino
-- [x] Lembrete por push 1 hora antes do horário reservado
+- [x] Lembrete por push 15 minutos antes do horário reservado
 - [x] Histórico semanal de uso para a administração
 
 **Próximos passos**

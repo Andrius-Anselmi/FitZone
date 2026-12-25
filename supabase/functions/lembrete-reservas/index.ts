@@ -1,8 +1,9 @@
-// Lembrete por push: "Você treina às 14:00", entre 45 e 60 minutos antes de
-// cada reserva. O pg_cron chama esta função a cada 5 minutos (ver
-// docs/sql/2026-12-25-lembretes-push.sql), então cada reserva passa por
-// três rodadas dentro da janela; a marcação em lembretes_enviados, feita
-// antes do envio, garante que o aviso sai uma vez só.
+// Lembrete por push: "Você treina às 14:00", 15 minutos antes de cada
+// reserva. O pg_cron chama esta função a cada 5 minutos (ver
+// docs/sql/2026-12-25-lembretes-push.sql), então cada reserva passa por duas
+// rodadas dentro da janela: a dos 15 minutos e, se ela falhar ou a reserva
+// for feita depois, a dos 10. A marcação em lembretes_enviados, feita antes
+// do envio, garante que o aviso sai uma vez só.
 //
 // Segredos (Edge Functions > Secrets): VAPID_PRIVATE_KEY (JWK em JSON),
 // VAPID_SUBJECT e CRON_SECRET. SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY o
@@ -11,8 +12,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildPushHTTPRequest } from "npm:@pushforge/builder@2.0.4";
 
 // <logica>
-const JANELA_MIN = 45; // minutos antes do início
-const JANELA_MAX = 60;
+// A rodada roda alguns segundos depois do minuto cheio: aos 15 min faltam
+// 14,9, aos 10 faltam 9,9. Por isso o piso é 9, e não 10.
+const JANELA_MIN = 9; // minutos antes do início
+const JANELA_MAX = 15;
 
 // O Brasil não tem horário de verão desde 2019: Brasília é sempre UTC-3.
 const FUSO = "-03:00";
@@ -131,7 +134,7 @@ Deno.serve(async (req) => {
             payload,
             adminContact,
             // Depois do início do treino o lembrete já não faz sentido
-            options: { ttl: 3600, urgency: "high" },
+            options: { ttl: 900, urgency: "high" },
           },
         });
         const envio = await fetch(endpoint, { method: "POST", headers, body });

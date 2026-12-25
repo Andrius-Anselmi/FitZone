@@ -1,4 +1,4 @@
--- Lembrete por push 1 hora antes da reserva (25/12/2026)
+-- Lembrete por push 15 minutos antes da reserva (25/12/2026)
 --
 -- Peças:
 --   push_inscricoes      cada celular que ativou o lembrete (um morador pode
@@ -38,6 +38,11 @@ create table if not exists public.lembretes_enviados (
   primary key (usuario_id, data, hora_inicio)
 );
 alter table public.lembretes_enviados enable row level security;
+
+-- Neste projeto, tabela nova não ganha permissão automática: sem isto a
+-- Edge Function recebe "permission denied for table lembretes_enviados".
+grant select, insert, update, delete on public.push_inscricoes to service_role;
+grant select, insert, update, delete on public.lembretes_enviados to service_role;
 
 
 -- PASSO 2 — Funções que o app chama ao ligar e desligar o lembrete.

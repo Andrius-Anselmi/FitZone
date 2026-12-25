@@ -1,5 +1,5 @@
 // Lembrete por push: liga, desliga e confere se este celular recebe o
-// aviso de 1 hora antes da reserva. Quem envia é a Edge Function
+// aviso de 15 minutos antes da reserva. Quem envia é a Edge Function
 // lembrete-reservas (pasta supabase/functions).
 import { supabase } from "../supabaseClient";
 

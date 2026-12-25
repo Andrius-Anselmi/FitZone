@@ -3,6 +3,21 @@ import { getCurrentUser, logout } from "../services/authService";
 import { timeSlots } from "../models/timeSlots";
 import SplashScreen from "./SplashScreen";
 import {
+  SunIcon,
+  MoonIcon,
+  LogoutIcon,
+  ChevronDownIcon,
+  MegaphoneIcon,
+  CloseIcon,
+  CheckIcon,
+  PlusIcon,
+  BellIcon,
+} from "./icons";
+import { usePushReminder } from "../hooks/usePushReminder";
+import { REMINDER_DISMISSED_KEY } from "../services/pushService";
+import "./HomeScreen.css";
+import { formatDate, formatLongDate } from "../utils/dates";
+import {
   listenToDayReservations,
   createReservation,
   cancelReservation,
@@ -26,18 +41,14 @@ import {
 const TREADMILL_AFTER_MINUTES = 20;
 const CAPACITY_PER_SLOT = 3;
 
-const weekDayLabels = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+const WEEKDAYS_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const BOOKING_WINDOW_DAYS = 7;
 
-function formatDate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+// Cor da barra de status do celular, igual ao fundo de cada tema
+const THEME_BG = { light: "#f2efe9", dark: "#0b0e14" };
 
 // Ícone de halter (usa currentColor, então a cor vem do CSS do badge)
-function DumbbellIcon({ size = 22 }) {
+export function DumbbellIcon({ size = 22 }) {
   return (
     <svg
       width={size}
@@ -58,7 +69,7 @@ function DumbbellIcon({ size = 22 }) {
   );
 }
 
-export default function HomeScreen() {
+export default function HomeScreen({ active = true }) {
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const [selectedDay, setSelectedDay] = useState(formatDate(new Date()));
@@ -80,8 +91,35 @@ export default function HomeScreen() {
     return localStorage.getItem("homeTheme") || "light";
   });
 
+  const [showPast, setShowPast] = useState(false);
+  const reminder = usePushReminder(active);
+  const [reminderDismissed, setReminderDismissed] = useState(false);
+  // Relido a cada render: a aba Você também grava quando desliga
+  const reminderHidden =
+    reminderDismissed || localStorage.getItem(REMINDER_DISMISSED_KEY) === "1";
+
+  async function handleEnableReminder() {
+    const failure = await reminder.enable();
+    showToast(
+      failure ||
+        "Lembrete ativado. Você será avisado 1 hora antes de cada reserva.",
+    );
+  }
+
+  function dismissReminder() {
+    localStorage.setItem(REMINDER_DISMISSED_KEY, "1");
+    setReminderDismissed(true);
+  }
+
   useEffect(() => {
     localStorage.setItem("homeTheme", theme);
+    // Fundo da página e barra de status no tom do tema, para o app não
+    // mostrar uma faixa escura ao puxar a tela no modo claro.
+    document.documentElement.style.background = THEME_BG[theme];
+    document.body.style.background = THEME_BG[theme];
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", THEME_BG[theme]);
   }, [theme]);
 
   function toggleExpanded(slotStart) {
@@ -109,6 +147,14 @@ export default function HomeScreen() {
     if (slot.end <= slot.start) end.setDate(end.getDate() + 1);
     return end;
   }
+
+  // Depois que o horário começa, a reserva não pode mais ser cancelada
+  function hasSlotStarted(dayStr, startTime) {
+    return new Date() >= new Date(`${dayStr}T${startTime}:00`);
+  }
+
+  const CANCEL_LOCKED_MESSAGE =
+    "O horário já começou. A reserva não pode mais ser cancelada.";
 
   function isSlotNotYetOpen(dayStr, slot) {
     const slotDateTime = new Date(`${dayStr}T${slot.start}:00`);
@@ -220,7 +266,7 @@ export default function HomeScreen() {
 
   function renderTreadmillButton(slot, type, myReservation, blockedSlot) {
     const state = getTreadmillState({ slot, type, myReservation, blockedSlot });
-    const title = type === "during" ? "Durante" : "Após";
+    const title = type === "during" ? "Durante o treino" : "20 min depois";
 
     const hasOwner = state.status === "mine" || state.status === "taken";
     const owner = hasOwner
@@ -253,8 +299,9 @@ export default function HomeScreen() {
             handleTreadmillClick(slot, type, state);
           }}
         >
-          🏃 {title}
-          {canCancel ? " ✕" : ""}
+          {state.status === "mine" && <CheckIcon size={14} />}
+          {title}
+          {canCancel && <CloseIcon size={13} />}
         </button>
         <span className="treadmill-owner">{owner}</span>
       </div>
@@ -262,8 +309,8 @@ export default function HomeScreen() {
   }
 
   function formatVagas(quantidade) {
-    if (quantidade === 1) return "1 vaga disponível";
-    return `${quantidade} vagas disponíveis`;
+    if (quantidade === 1) return "1 vaga livre";
+    return `${quantidade} vagas livres`;
   }
 
   useEffect(() => {
@@ -340,6 +387,12 @@ export default function HomeScreen() {
   }
 
   async function handleCancel(reservationId) {
+    const target = reservations.find((r) => r.id === reservationId);
+    if (target && hasSlotStarted(target.date, target.startTime)) {
+      showToast(CANCEL_LOCKED_MESSAGE);
+      return;
+    }
+
     setCancelingId(reservationId);
 
     let removedReservation;
@@ -438,297 +491,430 @@ export default function HomeScreen() {
   }
 
   const today = new Date();
+  const todayStr = formatDate(today);
   const days = Array.from({ length: BOOKING_WINDOW_DAYS }, (_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
     return d;
   });
 
-  return (
-    <div className="home-container" data-theme={theme}>
-      <div className="home-header">
-        <div className="home-header-top">
-          <div className="apartment-badge">
-            <span className="dot" />
-            <span>
-              {user.name.toUpperCase()} · APTO {user.apartment}
+  const firstName = user.name.trim().split(/\s+/)[0];
+  const myReservationToday = reservations.find((r) => r.userId === user.id);
+
+  // Monta o estado de cada horário uma vez, para poder separar os que já
+  // acabaram (recolhidos no topo) dos que ainda podem ser usados.
+  const slotViews = timeSlots.map((slot) => {
+    const slotReservations = reservations.filter(
+      (r) => r.startTime === slot.start,
+    );
+    const occupied = slotReservations.length;
+    const myReservation = slotReservations.find((r) => r.userId === user.id);
+    const full = occupied >= CAPACITY_PER_SLOT;
+    const closed = isSlotClosed(selectedDay, slot);
+    const notYetOpen = isSlotNotYetOpen(selectedDay, slot);
+    const started = hasSlotStarted(selectedDay, slot.start);
+    const bookable = !closed && !notYetOpen;
+    const blockedSlot = blocks.find(
+      (b) => b.hora_inicio.slice(0, 5) === slot.start,
+    );
+    const blockedByDailyLimit = Boolean(myReservationToday) && !myReservation;
+
+    let tone = "available";
+    let statusText = formatVagas(CAPACITY_PER_SLOT - occupied);
+    if (blockedSlot) {
+      tone = "muted";
+      statusText = blockedSlot.motivo
+        ? `Bloqueado · ${blockedSlot.motivo}`
+        : "Bloqueado";
+    } else if (myReservation) {
+      tone = "mine";
+      statusText = closed ? "Você treinou aqui" : "Sua reserva";
+    } else if (full) {
+      tone = "full";
+      // "Lotado" já aparece na etiqueta vermelha à direita
+      statusText = "Sem vagas";
+    } else if (closed) {
+      tone = "muted";
+      statusText = "Encerrado";
+    } else if (notYetOpen) {
+      tone = "muted";
+      statusText = "Abre 48h antes";
+    }
+
+    const canBook =
+      !blockedSlot && !myReservation && !full && bookable && !blockedByDailyLimit;
+
+    return {
+      slot,
+      slotReservations,
+      occupied,
+      myReservation,
+      blockedSlot,
+      blockedByDailyLimit,
+      closed,
+      canBook,
+      tone,
+      statusText,
+      showDots: !blockedSlot && !closed && !notYetOpen,
+      canCancel: Boolean(myReservation) && !started,
+    };
+  });
+
+  const pastViews = slotViews.filter((v) => v.closed);
+  const activeViews = slotViews.filter((v) => !v.closed);
+
+  function renderSlot(view) {
+    const {
+      slot,
+      slotReservations,
+      occupied,
+      myReservation,
+      blockedSlot,
+      blockedByDailyLimit,
+      canBook,
+      canCancel,
+      closed,
+      tone,
+      statusText,
+      showDots,
+    } = view;
+    const isExpanded = expandedSlots.has(slot.start);
+
+    function handleRowClick() {
+      if (canBook) {
+        setConfirming(slot);
+        return;
+      }
+      if (blockedByDailyLimit && !blockedSlot && view.showDots) {
+        showToast(
+          "Você já tem uma reserva nesse dia. Cancele-a para escolher outro horário.",
+        );
+        return;
+      }
+      toggleExpanded(slot.start);
+    }
+
+    return (
+      <li
+        key={slot.start}
+        className={`slot slot-${tone} ${isExpanded ? "is-open" : ""}`}
+      >
+        <div className="slot-head">
+          <button type="button" className="slot-row" onClick={handleRowClick}>
+            <span className="slot-time">
+              <strong>{slot.start}</strong>
+              <small>até {slot.end}</small>
             </span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <button
-              className="theme-toggle"
-              onClick={() =>
-                setTheme((t) => (t === "light" ? "dark" : "light"))
-              }
-              aria-label="Alternar tema claro/escuro"
-              title="Alternar tema"
-            >
-              {theme === "light" ? "🌙" : "☀️"}
-            </button>
-            <button className="logout-link" onClick={logout}>
-              sair
-            </button>
-          </div>
-        </div>
-        <h2 className="home-title">Horários</h2>
-        <div className="day-picker">
-          {days.map((d) => {
-            const dayStr = formatDate(d);
-            const active = dayStr === selectedDay;
-            const dayName = weekDayLabels[(d.getDay() + 6) % 7];
-            const label =
-              dayStr === formatDate(today)
-                ? `${dayName} · HOJE`
-                : `${dayName} ${d.getDate()}`;
-            return (
-              <button
-                key={dayStr}
-                className={`day-pill ${active ? "active" : ""}`}
-                onClick={() => setSelectedDay(dayStr)}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="legend">
-        <span className="legend-item">
-          <span className="legend-dot blue" /> disponível
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot red" /> lotado
-        </span>
-        <span className="legend-item">
-          <span className="legend-dot yellow" /> sua reserva
-        </span>
-      </div>
-
-      <div className="announcements-panel">
-        <div className="announcements-header">
-          <span className="announcements-title">Avisos</span>
+            <span className="slot-info">
+              <span className="slot-status">{statusText}</span>
+              {showDots && (
+                <span className="slot-dots" aria-hidden="true">
+                  {Array.from({ length: CAPACITY_PER_SLOT }, (_, i) => {
+                    const r = slotReservations[i];
+                    const cls = !r
+                      ? ""
+                      : r.userId === user.id
+                        ? "is-mine"
+                        : "is-taken";
+                    return <span key={i} className={`slot-dot ${cls}`} />;
+                  })}
+                </span>
+              )}
+            </span>
+            {canBook && <span className="slot-cta">Reservar</span>}
+            {tone === "full" && (
+              <span className="slot-cta slot-cta-full">Lotado</span>
+            )}
+            {tone === "mine" && (
+              <span className="slot-tag">
+                <CheckIcon size={14} />
+                Reservado
+              </span>
+            )}
+          </button>
           <button
-            className="add-announcement-button"
-            onClick={() => setPostingAnnouncement(true)}
+            type="button"
+            className="slot-more"
+            onClick={() => toggleExpanded(slot.start)}
+            aria-expanded={isExpanded}
+            aria-label={
+              isExpanded
+                ? `Fechar detalhes das ${slot.start}`
+                : `Ver detalhes das ${slot.start}`
+            }
           >
-            + Avisar
+            <ChevronDownIcon size={18} />
           </button>
         </div>
 
-        {announcements.length === 0 ? (
-          <p className="announcements-empty">Nenhum aviso no momento.</p>
-        ) : (
-          announcements.map((a) => (
-            <div key={a.id} className="announcement-item">
-              <div className="announcement-text">
-                <span className="announcement-message">{a.message}</span>
-                <span className="announcement-meta">
-                  {a.residentName} · {a.apartment}
-                </span>
-              </div>
-              {(a.userId === user.id || user.isAdmin) && (
-                <button
-                  className="remove-announcement-button"
-                  onClick={() => handleRemoveAnnouncement(a.id)}
-                  title="Remover aviso"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="slots-list">
-        {timeSlots.map((slot) => {
-          const slotReservations = reservations.filter(
-            (r) => r.startTime === slot.start,
-          );
-          const occupied = slotReservations.length;
-          const myReservation = slotReservations.find(
-            (r) => r.userId === user.id,
-          );
-          const full = occupied >= CAPACITY_PER_SLOT;
-          const closed = isSlotClosed(selectedDay, slot);
-          const notYetOpen = isSlotNotYetOpen(selectedDay, slot);
-          const bookable = !closed && !notYetOpen;
-          const blockedSlot = blocks.find(
-            (b) => b.hora_inicio.slice(0, 5) === slot.start,
-          );
-
-          const hasOtherReservationToday = reservations.some(
-            (r) => r.userId === user.id && r.id !== myReservation?.id,
-          );
-          const blockedByDailyLimit =
-            hasOtherReservationToday && !myReservation;
-
-          let statusText = formatVagas(CAPACITY_PER_SLOT - occupied);
-          let pillLabel = String(CAPACITY_PER_SLOT - occupied);
-          let pillClass = "sc-pill sc-pill-available";
-
-          if (blockedSlot) {
-            statusText = blockedSlot.motivo
-              ? `Bloqueado · ${blockedSlot.motivo}`
-              : "Bloqueado";
-            pillLabel = "🔧";
-            pillClass = "sc-pill sc-pill-muted";
-          } else if (myReservation) {
-            statusText = "Você reservou";
-            pillLabel = "✓";
-            pillClass = "sc-pill sc-pill-mine";
-          } else if (full) {
-            statusText = "Lotado";
-            pillLabel = "Cheio";
-            pillClass = "sc-pill sc-pill-full";
-          } else if (closed) {
-            statusText = "Encerrado";
-            pillLabel = "—";
-            pillClass = "sc-pill sc-pill-muted";
-          } else if (notYetOpen) {
-            statusText = "Ainda não liberado";
-            pillLabel = "🔒";
-            pillClass = "sc-pill sc-pill-muted";
-          }
-
-          // "available" | "mine" | "full" | "muted" — define a cor do ícone
-          const tone = pillClass.replace("sc-pill sc-pill-", "");
-
-          function handleSlotClick() {
-            if (blockedSlot || myReservation || full || !bookable) return;
-            if (blockedByDailyLimit) {
-              showToast(
-                "Você já tem uma reserva nesse dia. Cancele-a para escolher outro horário.",
-              );
-              return;
-            }
-            setConfirming(slot);
-          }
-
-          const isExpanded = expandedSlots.has(slot.start);
-          const hasDetails =
-            slotReservations.length > 0 || myReservation || user.isAdmin;
-
-          return (
-            <div key={slot.start} className="slot-card-v2">
-              <div className="sc-row" onClick={handleSlotClick}>
-                <div className={`sc-badge sc-badge-${tone}`}>
-                  <DumbbellIcon />
-                </div>
-                <div className="sc-main">
-                  <div className="sc-title">
-                    {slot.start}–{slot.end}
-                  </div>
-                  <div className="sc-subtitle">{statusText}</div>
-                </div>
-                <div className={pillClass}>{pillLabel}</div>
-                <button
-                  className="sc-chevron-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleExpanded(slot.start);
-                  }}
-                  aria-label={isExpanded ? "Ver menos" : "Ver detalhes"}
-                >
-                  {isExpanded ? "⌃" : "⌄"}
-                </button>
-              </div>
-
-              {isExpanded && (
-                <div className="sc-details">
-                  {slotReservations.length > 0 && (
-                    <div className="sc-names">
-                      {slotReservations.map((r) => (
-                        <span key={r.id}>
-                          {r.residentName} · {r.apartment}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div
-                    className="sc-treadmill-row"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {renderTreadmillButton(
-                      slot,
-                      "during",
-                      myReservation,
-                      blockedSlot,
-                    )}
-                    {renderTreadmillButton(
-                      slot,
-                      "after",
-                      myReservation,
-                      blockedSlot,
-                    )}
-                  </div>
-
-                  {myReservation && (
-                    <button
-                      className="sc-cancel-btn"
-                      disabled={cancelingId === myReservation.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleCancel(myReservation.id);
-                      }}
-                    >
-                      {cancelingId === myReservation.id
-                        ? "Cancelando..."
-                        : "Cancelar reserva"}
-                    </button>
-                  )}
-
-                  {user.isAdmin && (
-                    <button
-                      className="sc-admin-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (blockedSlot) {
-                          openUnblockConfirm(slot);
-                        } else {
-                          openBlockModal(slot);
-                        }
-                      }}
-                    >
-                      {blockedSlot
-                        ? "🔧 Desbloquear horário"
-                        : "🔧 Bloquear horário"}
-                    </button>
-                  )}
-
-                  {!hasDetails && (
-                    <span className="sc-empty-hint">
-                      Ninguém reservou esse horário ainda.
+        {isExpanded && (
+          <div className="slot-details">
+            <div className="slot-section">
+              <span className="slot-label">
+                Quem vai · {occupied} de {CAPACITY_PER_SLOT}
+              </span>
+              {slotReservations.length > 0 ? (
+                <div className="slot-people">
+                  {slotReservations.map((r) => (
+                    <span key={r.id} className="slot-person">
+                      {r.residentName} · {r.apartment}
                     </span>
-                  )}
+                  ))}
                 </div>
+              ) : (
+                <span className="slot-empty">
+                  Ninguém reservou esse horário ainda.
+                </span>
               )}
             </div>
+
+            <div className="slot-section">
+              <span className="slot-label">Esteira</span>
+              <div className="sc-treadmill-row">
+                {renderTreadmillButton(
+                  slot,
+                  "during",
+                  myReservation,
+                  blockedSlot,
+                )}
+                {renderTreadmillButton(
+                  slot,
+                  "after",
+                  myReservation,
+                  blockedSlot,
+                )}
+              </div>
+            </div>
+
+            {myReservation && !canCancel && !closed && (
+              <p className="slot-note">{CANCEL_LOCKED_MESSAGE}</p>
+            )}
+
+            {(canCancel || user.isAdmin) && (
+              <div className="slot-actions">
+                {canCancel && (
+                  <button
+                    type="button"
+                    className="slot-action slot-action-danger"
+                    disabled={cancelingId === myReservation.id}
+                    onClick={() => handleCancel(myReservation.id)}
+                  >
+                    {cancelingId === myReservation.id
+                      ? "Cancelando..."
+                      : "Cancelar reserva"}
+                  </button>
+                )}
+                {user.isAdmin && (
+                  <button
+                    type="button"
+                    className="slot-action"
+                    onClick={() =>
+                      blockedSlot
+                        ? openUnblockConfirm(slot)
+                        : openBlockModal(slot)
+                    }
+                  >
+                    {blockedSlot ? "Desbloquear horário" : "Bloquear horário"}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  }
+
+  return (
+    <div className="home-container" data-theme={theme}>
+      <header className="app-header">
+        <div className="app-header-row">
+          <div>
+            <h1 className="app-title">Horários</h1>
+            <p className="app-subtitle">
+              {firstName} · Apto {user.apartment}
+            </p>
+          </div>
+          <div className="app-header-actions">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() =>
+                setTheme((t) => (t === "light" ? "dark" : "light"))
+              }
+              aria-label={
+                theme === "light" ? "Usar tema escuro" : "Usar tema claro"
+              }
+            >
+              {theme === "light" ? <MoonIcon /> : <SunIcon />}
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={logout}
+              aria-label="Sair"
+            >
+              <LogoutIcon />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <nav className="day-strip" aria-label="Escolha o dia">
+        {days.map((d) => {
+          const dayStr = formatDate(d);
+          const active = dayStr === selectedDay;
+          return (
+            <button
+              type="button"
+              key={dayStr}
+              className={`day-chip ${active ? "is-active" : ""}`}
+              onClick={() => {
+                setSelectedDay(dayStr);
+                setShowPast(false);
+              }}
+              aria-pressed={active}
+            >
+              <span className="day-chip-week">
+                {dayStr === todayStr ? "hoje" : WEEKDAYS_SHORT[d.getDay()]}
+              </span>
+              <span className="day-chip-num">{d.getDate()}</span>
+            </button>
           );
         })}
-      </div>
+      </nav>
+
+      <main className="home-body">
+        {reminder.status === "off" && !reminderHidden && (
+          <section className="reminder-card" aria-label="Lembrete do treino">
+            <span className="reminder-icon">
+              <BellIcon size={20} />
+            </span>
+            <div className="reminder-text">
+              <strong>Lembrete do treino</strong>
+              <span>Receba um aviso 1 hora antes de cada reserva.</span>
+            </div>
+            <div className="reminder-actions">
+              <button
+                type="button"
+                className="text-button reminder-later"
+                onClick={dismissReminder}
+              >
+                Agora não
+              </button>
+              <button
+                type="button"
+                className="reminder-enable"
+                onClick={handleEnableReminder}
+                disabled={reminder.busy}
+              >
+                {reminder.busy ? "Ativando..." : "Ativar"}
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="notice-card" aria-label="Avisos">
+          <div className="notice-head">
+            <span className="notice-title">
+              <MegaphoneIcon size={18} />
+              Avisos
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setPostingAnnouncement(true)}
+            >
+              <PlusIcon size={16} />
+              Novo aviso
+            </button>
+          </div>
+
+          {announcements.length === 0 ? (
+            <p className="notice-empty">Nenhum aviso no momento.</p>
+          ) : (
+            announcements.map((a) => (
+              <div key={a.id} className="notice-item">
+                <div className="notice-text">
+                  <p className="notice-message">{a.message}</p>
+                  <span className="notice-meta">
+                    {a.residentName} · Apto {a.apartment}
+                  </span>
+                </div>
+                {(a.userId === user.id || user.isAdmin) && (
+                  <button
+                    type="button"
+                    className="notice-remove"
+                    onClick={() => handleRemoveAnnouncement(a.id)}
+                    aria-label="Remover aviso"
+                  >
+                    <CloseIcon size={16} />
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </section>
+
+        <div className="day-heading">
+          <h2>{formatLongDate(selectedDay)}</h2>
+          {myReservationToday && (
+            <span className="day-heading-mine">
+              Você treina às {myReservationToday.startTime}
+            </span>
+          )}
+        </div>
+
+        {pastViews.length > 0 && (
+          <button
+            type="button"
+            className={`past-toggle ${showPast ? "is-open" : ""}`}
+            onClick={() => setShowPast((v) => !v)}
+            aria-expanded={showPast}
+          >
+            <span>
+              {pastViews.length === 1
+                ? "1 horário encerrado"
+                : `${pastViews.length} horários encerrados`}
+            </span>
+            <ChevronDownIcon size={18} />
+          </button>
+        )}
+
+        {showPast && pastViews.length > 0 && (
+          <ul className="slot-group slot-group-past">
+            {pastViews.map(renderSlot)}
+          </ul>
+        )}
+
+        {activeViews.length > 0 ? (
+          <ul className="slot-group">{activeViews.map(renderSlot)}</ul>
+        ) : (
+          <p className="slot-group-empty">
+            Os horários de hoje já acabaram. Escolha outro dia acima.
+          </p>
+        )}
+      </main>
 
       {confirming && (
         <div className="modal-overlay" onClick={() => setConfirming(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>
-              {confirming.start} – {confirming.end}
+              Reservar {confirming.start}–{confirming.end}
             </h3>
-            <p>Confirmar sua reserva nesse horário?</p>
+            <p>{formatLongDate(selectedDay)}</p>
             <div className="modal-buttons">
               <button
                 className="button-secondary"
                 onClick={() => setConfirming(null)}
               >
-                Cancelar
+                Voltar
               </button>
               <button
                 className="button-primary"
                 onClick={() => handleConfirm(confirming)}
               >
-                Confirmar
+                Confirmar reserva
               </button>
             </div>
           </div>

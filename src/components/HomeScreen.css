@@ -1,0 +1,519 @@
+/* Tela de horários com cara de app: cabeçalho grande no topo, faixa de
+   dias presa ao rolar e horários numa lista agrupada (um bloco só com
+   divisórias), no lugar de um cartão separado por horário. */
+
+.home-container {
+  --accent: #e8a33d;
+  --accent-ink: #14161a;
+  --accent-soft: rgba(232, 163, 61, 0.12);
+  --danger: #c1503d;
+  --press: rgba(20, 22, 26, 0.05);
+  /* Linha mais forte que a divisória, para contorno de botão e vaga vazia */
+  --line-strong: color-mix(in srgb, var(--page-text) 22%, transparent);
+  color: var(--page-text);
+}
+.home-container[data-theme="dark"] {
+  --danger: #e08271;
+  --press: rgba(255, 255, 255, 0.05);
+}
+
+/* Cabeçalho */
+.app-header {
+  padding: calc(env(safe-area-inset-top) + 18px) 20px 4px;
+}
+.app-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--page-text);
+}
+.app-subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.app-header-actions {
+  display: flex;
+  gap: 8px;
+}
+.icon-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+  background: var(--panel-bg);
+  color: var(--page-text);
+  cursor: pointer;
+}
+.icon-button:active {
+  transform: scale(0.94);
+}
+
+/* Faixa de dias: os sete cabem na largura, sem rolagem lateral */
+.day-strip {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--page-bg) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--panel-border);
+}
+.day-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 9px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--page-text);
+  cursor: pointer;
+}
+.day-chip-week {
+  font-size: 12px;
+  color: var(--page-text-muted);
+}
+.day-chip-num {
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.day-chip:active {
+  background: var(--press);
+}
+.day-chip.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.day-chip.is-active .day-chip-week {
+  color: var(--accent-ink);
+  opacity: 0.75;
+}
+
+.home-body {
+  padding: 16px 16px 8px;
+}
+
+/* Avisos */
+.notice-card {
+  padding: 14px 16px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background: var(--panel-bg);
+}
+.notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 4px;
+}
+.notice-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.notice-title svg {
+  color: var(--accent);
+}
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 2px 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--panel-border);
+}
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+.notice-message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.notice-meta {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--page-text-muted);
+}
+.notice-remove {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px 0 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--page-text-muted);
+  cursor: pointer;
+}
+.notice-empty {
+  margin: 0;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--panel-border);
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+
+/* Dia escolhido */
+.day-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 4px 10px;
+}
+.day-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--page-text);
+}
+.day-heading h2::first-letter {
+  text-transform: uppercase;
+}
+.day-heading-mine {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Horários que já acabaram, recolhidos */
+.past-toggle {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--page-text-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.past-toggle svg,
+.slot-more svg {
+  transition: transform 0.2s;
+}
+.past-toggle.is-open svg,
+.slot.is-open .slot-more svg {
+  transform: rotate(180deg);
+}
+
+/* Lista agrupada de horários */
+.slot-group {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background: var(--panel-bg);
+  overflow: hidden;
+}
+.slot + .slot {
+  border-top: 1px solid var(--panel-border);
+}
+.slot-head {
+  display: flex;
+  align-items: stretch;
+}
+.slot-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4px 12px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.slot-row:active,
+.slot-more:active {
+  background: var(--press);
+}
+.slot-time {
+  flex: none;
+  width: 60px;
+  display: flex;
+  flex-direction: column;
+}
+.slot-time strong {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.slot-time small {
+  font-size: 12px;
+  color: var(--page-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.slot-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.slot-status {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slot-dots {
+  display: flex;
+  gap: 4px;
+}
+.slot-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.slot-dot.is-taken {
+  background: var(--page-text-muted);
+}
+.slot-dot.is-mine {
+  background: var(--accent);
+}
+.slot-cta {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.slot-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.slot-more {
+  flex: none;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--page-text-muted);
+  cursor: pointer;
+}
+
+/* Estados do horário */
+.slot-mine {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+/* Lotado: etiqueta no mesmo lugar e tamanho do "Reservar", em vermelho,
+   e as três vagas pintadas, para saltar ao correr o olho pela lista. */
+.slot-cta-full {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+.slot-full .slot-dot {
+  background: var(--danger);
+}
+.slot-muted .slot-time strong,
+.slot-muted .slot-status {
+  color: var(--page-text-muted);
+}
+.slot-group-past .slot-mine .slot-time strong {
+  color: var(--page-text);
+}
+
+/* Detalhes abertos */
+.slot-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 16px 16px;
+}
+.slot-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.slot-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--page-text-muted);
+}
+.slot-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.slot-person {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--page-bg);
+  font-size: 13px;
+}
+.slot-empty {
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.slot .treadmill-button {
+  min-height: 42px;
+  gap: 6px;
+  border-radius: 12px;
+  border-color: var(--line-strong);
+  font-size: 13px;
+}
+.slot .treadmill-owner {
+  min-height: 15px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--page-text-muted);
+}
+.slot-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--page-text-muted);
+}
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slot-action {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: none;
+  color: var(--page-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.slot-action-danger {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+.slot-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.slot-group-empty {
+  margin: 8px 0 0;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+
+.home-container button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Convite para ativar o lembrete por push. Some depois de ativado ou de
+   "Agora não"; dá para ligar depois na aba Você. */
+.reminder-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
+.reminder-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.reminder-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.reminder-text strong {
+  font-size: 15px;
+}
+.reminder-text span {
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.reminder-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.reminder-later {
+  color: var(--page-text-muted);
+  padding: 0 12px;
+}
+.reminder-enable {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.reminder-enable:disabled {
+  opacity: 0.7;
+}

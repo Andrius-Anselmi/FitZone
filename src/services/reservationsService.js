@@ -56,6 +56,21 @@ export async function getUserReservations(userId) {
   return (data || []).map(mapReservation);
 }
 
+// Reservas de um intervalo de datas (histórico da administração)
+export async function getReservationsBetween(fromDate, toDate) {
+  const { data, error } = await supabase
+    .from("reservas")
+    .select("*")
+    .gte("data", fromDate)
+    .lte("data", toDate)
+    .order("data", { ascending: false })
+    .order("hora_inicio", { ascending: true });
+
+  if (error) throw error;
+
+  return (data || []).map(mapReservation);
+}
+
 export async function createReservation({
   userId,
   apartment,
@@ -87,7 +102,10 @@ export async function cancelReservation(reservationId) {
   console.log("Linhas deletadas:", data);
 
   if (!data || data.length === 0) {
-    throw new Error("RLS bloqueou o delete — nenhuma linha foi removida");
+    // O banco recusou (o horário já começou ou a reserva não é desta pessoa)
+    throw new Error(
+      "A reserva não pôde ser cancelada. O horário pode já ter começado.",
+    );
   }
 }
 

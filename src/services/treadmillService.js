@@ -49,6 +49,19 @@ export function listenToDayTreadmill(date, callback) {
   return () => supabase.removeChannel(channel);
 }
 
+// Usos de esteira de um intervalo de datas (histórico da administração)
+export async function getTreadmillBetween(fromDate, toDate) {
+  const { data, error } = await supabase
+    .from("esteira_reservas")
+    .select("*")
+    .gte("data", fromDate)
+    .lte("data", toDate);
+
+  if (error) throw error;
+
+  return (data || []).map(mapTreadmill);
+}
+
 export async function createTreadmillReservation({
   userId,
   apartment,

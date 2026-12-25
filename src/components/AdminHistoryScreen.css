@@ -1,0 +1,200 @@
+/* Histórico da administração. Reaproveita o cabeçalho, os botões redondos,
+   o título de dia e a lista agrupada da tela de Horários (HomeScreen.css),
+   para as duas telas parecerem o mesmo app. */
+
+.history-screen {
+  /* Âmbar mais escuro no claro: o #e8a33d some como texto sobre branco */
+  --accent-text: #9a6514;
+}
+.history-screen[data-theme="dark"] {
+  --accent-text: #e8a33d;
+}
+
+/* Semana e busca, presas no topo ao rolar */
+.hs-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 16px 12px;
+  background: color-mix(in srgb, var(--page-bg) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--panel-border);
+}
+.hs-week {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hs-week-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hs-week-text strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.hs-week-text span {
+  font-size: 13px;
+  color: var(--page-text-muted);
+}
+.history-screen .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  color: var(--page-text-muted);
+}
+.hs-search:focus-within {
+  border-color: var(--accent);
+}
+.hs-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--page-text);
+  /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
+  font-size: 16px;
+}
+.hs-search input::placeholder {
+  color: var(--page-text-muted);
+}
+
+.hs-summary {
+  margin: 0 4px;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.hs-summary + .hs-day .day-heading {
+  margin-top: 14px;
+}
+.hs-day-count {
+  flex: none;
+  font-size: 13px;
+  color: var(--page-text-muted);
+}
+.hs-day-empty {
+  margin: 0 4px;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+
+/* Um horário: hora à esquerda, uma pessoa por linha à direita */
+.hs-slot {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.hs-slot + .hs-slot {
+  border-top: 1px solid var(--panel-border);
+}
+.hs-people {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 0;
+  list-style: none;
+}
+.hs-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.hs-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hs-apt {
+  font-size: 13px;
+  color: var(--page-text-muted);
+}
+.hs-tag {
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hs-upcoming {
+  flex: none;
+  padding-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--page-text-muted);
+}
+
+.hs-message {
+  margin: 24px 0 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.hs-error {
+  color: var(--danger);
+}
+
+/* Carregando: blocos na altura das linhas reais */
+.hs-skeleton {
+  margin-top: 24px;
+}
+.hs-skel {
+  display: block;
+  border-radius: 6px;
+  background: var(--line-strong);
+  opacity: 0.45;
+  animation: hs-pulse 1.2s ease-in-out infinite alternate;
+}
+.hs-skel-title {
+  width: 55%;
+  height: 18px;
+  margin: 0 4px 12px;
+}
+.hs-skel-time {
+  flex: none;
+  width: 52px;
+  height: 18px;
+}
+.hs-skel-line {
+  flex: 1;
+  height: 14px;
+  margin-top: 2px;
+}
+.hs-skeleton .hs-slot {
+  min-height: 62px;
+}
+@keyframes hs-pulse {
+  to {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-skel {
+    animation: none;
+  }
+}

@@ -6,7 +6,18 @@ import AvatarCropper from "./AvatarCropper";
 import { getNote, saveNote } from "../services/activityNotes";
 import DumbbellIcon from "./DumbbellIcon";
 import FlameIcon from "./FlameIcon";
+import { BellIcon } from "./icons";
+import { usePushReminder } from "../hooks/usePushReminder";
+import { REMINDER_DISMISSED_KEY } from "../services/pushService";
 import "./ProfileScreen.css";
+
+const REMINDER_HINTS = {
+  on: "Ativado neste celular.",
+  off: "Receba um aviso antes de cada treino.",
+  denied: "Notificações bloqueadas nos ajustes do celular.",
+  unsupported: "Disponível com o app adicionado à tela de início.",
+  checking: "",
+};
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const WEEK_LABELS = ["S", "T", "Q", "Q", "S", "S", "D"]; // seg → dom
@@ -94,6 +105,17 @@ export default function ProfileScreen({ active }) {
   const [mode, setMode] = useState("read"); // "read" | "edit"
   const [draft, setDraft] = useState("");
   const [toast, setToast] = useState("");
+  const reminder = usePushReminder(active);
+
+  async function toggleReminder() {
+    const turningOff = reminder.status === "on";
+    const failure = turningOff
+      ? await reminder.disable()
+      : await reminder.enable();
+    if (failure) flash(failure);
+    // Quem desligou de propósito não precisa ver o convite de novo
+    else if (turningOff) localStorage.setItem(REMINDER_DISMISSED_KEY, "1");
+  }
 
   useEffect(() => {
     if (!active) return;
@@ -373,6 +395,29 @@ export default function ProfileScreen({ active }) {
             <span className="pf-day-label">{d.label}</span>
           </div>
         ))}
+      </section>
+
+      <section className="pf-reminder" aria-label="Lembrete do treino">
+        <span className="pf-reminder-icon">
+          <BellIcon size={20} />
+        </span>
+        <div className="pf-reminder-text">
+          <strong>Lembrete 1 hora antes</strong>
+          <span>{REMINDER_HINTS[reminder.status]}</span>
+        </div>
+        {(reminder.status === "on" || reminder.status === "off") && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={reminder.status === "on"}
+            aria-label="Lembrete 1 hora antes do treino"
+            className={`pf-switch ${reminder.status === "on" ? "is-on" : ""}`}
+            disabled={reminder.busy}
+            onClick={toggleReminder}
+          >
+            <span />
+          </button>
+        )}
       </section>
 
       <div className="profile-section">

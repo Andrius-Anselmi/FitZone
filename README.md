@@ -118,6 +118,7 @@ Cada horário mostra seu estado de forma visual:
 - **Bloquear e desbloquear horários**, informando o motivo (como manutenção)
 - **Publicar avisos** para todos os moradores
 - **Remover qualquer aviso**, independentemente do autor
+- **Histórico de uso**, numa aba só da administração: quem reservou cada horário e quem usou a esteira nos últimos 7 dias, com busca por nome ou apartamento e navegação para as semanas anteriores
 
 ## ⚙️ Como funciona
 
@@ -165,6 +166,8 @@ sequenceDiagram
 | Abertura da reserva | **48 h** antes do início |
 | Encerramento da reserva | **10 min** antes do início |
 | Horário bloqueado | Indisponível para moradores |
+| Cancelamento | Só **antes do início** do horário |
+| Lembrete por push | Entre **45 e 60 min** antes do início |
 | Treino concluído | Conta após o **horário de término** |
 | Semanas seguidas | Semanas (seg a dom) com **≥ 1 treino concluído** |
 
@@ -222,6 +225,12 @@ flowchart TB
 | RPC `reservar_horario` | Cria a reserva validando as regras |
 | RPC `bloquear_horario` | Bloqueia um horário (admin) |
 | RPC `desbloquear_horario` | Libera um horário bloqueado (admin) |
+| Tabela `push_inscricoes` | Celulares que ativaram o lembrete |
+| Tabela `lembretes_enviados` | Evita lembrete repetido |
+| RPC `salvar_inscricao_push` / `remover_inscricao_push` | Liga e desliga o lembrete do usuário logado |
+| Edge Function `lembrete-reservas` | Envia o lembrete por push; o `pg_cron` chama a cada 5 min |
+
+Os scripts SQL de regras de acesso, cancelamento e lembretes estão em [`docs/sql/`](docs/sql/), com os passos e os comandos para desfazer.
 
 <details>
 <summary><b>📂 Estrutura do projeto</b></summary>
@@ -237,6 +246,7 @@ src/
 │   ├── LoginScreen.jsx         # Autenticação
 │   ├── HomeScreen.jsx          # Reservas, avisos e ações de admin
 │   ├── ProfileScreen.jsx       # Resumo, semana, histórico e anotações
+│   ├── AdminHistoryScreen.jsx  # Histórico semanal de uso (só admin)
 │   ├── AvatarCropper.jsx       # Enquadramento da foto de perfil
 │   ├── FlameIcon.jsx           # Ícone da sequência semanal
 │   ├── DumbbellIcon.jsx
@@ -246,6 +256,7 @@ src/
 └── services/
     ├── authService.js          # Login, logout e usuário atual
     ├── reservationsService.js  # Reservas e bloqueios
+    ├── treadmillService.js     # Reservas da esteira
     ├── announcementsService.js # Avisos
     ├── activityNotes.js        # Anotações por treino
     └── activityPhotos.js       # Foto de perfil
@@ -310,6 +321,9 @@ npm run dev
 | **iPhone** | Abra no Safari, toque em **Compartilhar** e depois em **Adicionar à Tela de Início** |
 | **Android** | Abra no Chrome, toque no menu **⋮** e depois em **Instalar app** |
 
+> [!NOTE]
+> No iPhone, o lembrete por push só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo). Aberto numa aba do Safari, a opção não aparece.
+
 ## 🗺️ Roadmap
 
 **Já entregue**
@@ -319,12 +333,13 @@ npm run dev
 - [x] Perfil com foto enquadrada, resumo e sequência semanal
 - [x] Histórico por semana e por mês
 - [x] Anotação por treino
+- [x] Lembrete por push 1 hora antes do horário reservado
+- [x] Histórico semanal de uso para a administração
 
 **Próximos passos**
 
 - [ ] Sincronizar foto e anotações na conta (Supabase Storage)
 - [ ] Meta semanal de treinos configurável
-- [ ] Lembrete antes do horário reservado
 - [ ] Compartilhar um treino como imagem
 - [ ] Recuperação de senha
 - [ ] Painel de administração com métricas de ocupação

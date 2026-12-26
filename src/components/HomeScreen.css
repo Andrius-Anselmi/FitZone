@@ -59,7 +59,7 @@
   transform: scale(0.94);
 }
 
-/* Sequência de semanas: mesma altura dos botões redondos ao lado */
+/* Ofensiva (dias seguidos): mesma altura dos botões redondos ao lado */
 .streak-button {
   height: 40px;
   display: flex;

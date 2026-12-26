@@ -65,7 +65,7 @@ O FitZone nasceu para acabar com a bagunça de reservar a academia por mensagem 
 | **Lotação** | Ninguém sabia quantas pessoas estariam lá | Status de cada horário em tempo real |
 | **Manutenção** | Aviso solto, fácil de passar batido | Horário bloqueado no app, com o motivo |
 | **Comunicados** | Perdidos no meio do grupo | Mural de avisos dentro do app |
-| **Acompanhamento** | Nenhum | Histórico, sequência semanal e anotações |
+| **Acompanhamento** | Nenhum | Histórico, ofensiva e anotações |
 
 Funciona direto no navegador e pode ser instalado na tela inicial do celular, como um aplicativo de verdade.
 
@@ -93,12 +93,12 @@ Cada horário mostra seu estado de forma visual:
 ### 🔥 Perfil e evolução
 
 - **Foto de perfil** com enquadramento por arrastar e zoom (com pinça, slider ou scroll), como no WhatsApp
-- **Resumo:** total de treinos, treinos no mês e semanas seguidas
+- **Resumo:** total de treinos, treinos no mês e dias de ofensiva
 - **Faixa da semana** de segunda a domingo: dias treinados preenchidos, dias agendados com contorno e o dia de hoje destacado
-- **Sequência semanal:** quantas semanas seguidas você treinou pelo menos uma vez
+- **Ofensiva:** quantos dias seguidos você treinou
 
 > [!NOTE]
-> **Como a sequência é contada.** Cada semana (segunda a domingo) precisa ter pelo menos **1 treino concluído**. Treinar uma ou cinco vezes na mesma semana vale igual. Se a semana atual ainda não tem treino, ela **não quebra** a sequência: a contagem parte da semana passada. Já uma semana inteira sem treino zera tudo.
+> **Como a ofensiva é contada.** Cada dia seguido com **treino concluído** soma um. Se hoje ainda não teve treino, a ofensiva **não quebra**: a contagem parte de ontem. Um dia inteiro sem treino zera tudo, fim de semana incluído.
 
 ### 📝 Histórico com anotações
 
@@ -170,7 +170,7 @@ sequenceDiagram
 | Lembrete por push | **15 min** antes do início |
 | Incentivo por push | Seg a sex às **18h**, só para quem não treinou no dia nem tem treino marcado |
 | Treino concluído | Conta após o **horário de término** |
-| Semanas seguidas | Semanas (seg a dom) com **≥ 1 treino concluído** |
+| Ofensiva | Dias seguidos com treino concluído; hoje só conta depois do treino |
 
 > [!IMPORTANT]
 > As regras de reserva são validadas **no servidor**, por funções RPC do Supabase. Isso garante que elas valem mesmo que alguém tente burlar a interface.
@@ -250,7 +250,7 @@ src/
 │   ├── ProfileScreen.jsx       # Resumo, semana, histórico e anotações
 │   ├── AdminHistoryScreen.jsx  # Histórico semanal de uso (só admin)
 │   ├── AvatarCropper.jsx       # Enquadramento da foto de perfil
-│   ├── FlameIcon.jsx           # Ícone da sequência semanal
+│   ├── FlameIcon.jsx           # Ícone da ofensiva
 │   ├── DumbbellIcon.jsx
 │   └── SplashScreen.jsx        # Tela de carregamento
 ├── models/
@@ -332,7 +332,7 @@ npm run dev
 
 - [x] Reservas com limite de vagas, janela de tempo e bloqueios
 - [x] Avisos em tempo real
-- [x] Perfil com foto enquadrada, resumo e sequência semanal
+- [x] Perfil com foto enquadrada, resumo e ofensiva
 - [x] Histórico por semana e por mês
 - [x] Anotação por treino
 - [x] Lembrete por push 15 minutos antes do horário reservado

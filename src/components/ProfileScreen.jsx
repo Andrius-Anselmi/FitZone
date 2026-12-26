@@ -18,7 +18,13 @@ import {
 import { usePushReminder } from "../hooks/usePushReminder";
 import { REMINDER_DISMISSED_KEY } from "../services/pushService";
 import { addDays, formatDate, formatLongDate, MONTHS } from "../utils/dates";
-import { parseDay, slotEnd, weekStart, weekStreak } from "../utils/streak";
+import {
+  dayStreak,
+  parseDay,
+  slotEnd,
+  streakLabel,
+  weekStart,
+} from "../utils/streak";
 import "./ProfileScreen.css";
 
 const REMINDER_HINTS = {
@@ -228,7 +234,7 @@ export default function ProfileScreen({ active }) {
       upcoming: next,
       monthCount: grouped.find((g) => g.key === currentKey)?.rows.length || 0,
       weekDays: week,
-      streak: weekStreak(items, now),
+      streak: dayStreak(items, now),
     };
   }, [items]);
 
@@ -373,10 +379,8 @@ export default function ProfileScreen({ active }) {
             <p className="pf-streak">
               <FlameIcon size={30} muted={streak === 0} />
               {streak === 0
-                ? "Treine esta semana para começar uma sequência"
-                : streak === 1
-                  ? "1 semana seguida"
-                  : `${streak} semanas seguidas`}
+                ? "Treine hoje para acender o foguinho"
+                : streakLabel(streak)}
             </p>
             <ol className="pf-days">
               {weekDays.map((d) => (

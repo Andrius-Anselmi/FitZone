@@ -1,6 +1,6 @@
-// Chama da sequência de semanas: gordinha, de pontas arredondadas, laranja
+// Chama da ofensiva (dias seguidos): gordinha, de pontas arredondadas, laranja
 // com o miolo amarelo. `size` é a altura em px. Com `muted`, fica cinza
-// (sequência zerada).
+// (ofensiva zerada).
 export default function FlameIcon({ size = 28, muted = false }) {
   return (
     <svg

@@ -18,7 +18,7 @@ import { usePushReminder } from "../hooks/usePushReminder";
 import { REMINDER_DISMISSED_KEY } from "../services/pushService";
 import "./HomeScreen.css";
 import { formatDate, formatLongDate } from "../utils/dates";
-import { weekStreak } from "../utils/streak";
+import { dayStreak } from "../utils/streak";
 import {
   listenToDayReservations,
   getUserReservations,
@@ -337,7 +337,7 @@ export default function HomeScreen({ active = true, onOpenProfile }) {
     if (!active || !userId) return;
     let cancelled = false;
     getUserReservations(userId)
-      .then((list) => !cancelled && setStreak(weekStreak(list)))
+      .then((list) => !cancelled && setStreak(dayStreak(list)))
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -759,9 +759,7 @@ export default function HomeScreen({ active = true, onOpenProfile }) {
                 type="button"
                 className="streak-button"
                 onClick={onOpenProfile}
-                aria-label={`${streak} ${
-                  streak === 1 ? "semana seguida" : "semanas seguidas"
-                } de treino. Abrir a aba Você`}
+                aria-label={`Dias seguidos de treino: ${streak}. Abrir a aba Você`}
               >
                 <FlameIcon size={22} muted={streak === 0} />
                 {streak}

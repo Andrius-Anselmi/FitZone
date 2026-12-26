@@ -1,7 +1,7 @@
-// Sequência de semanas com treino ("ofensiva"), usada em Horários e em Você.
+// Ofensiva: dias seguidos com treino. Aparece em Horários e em Você.
 // A Edge Function lembrete-reservas repete a mesma conta no servidor
 // (contarSequencia): se a regra mudar aqui, mude lá também.
-import { addDays } from "./dates";
+import { addDays, formatDate } from "./dates";
 
 export function parseDay(str) {
   return new Date(`${str}T00:00:00`);
@@ -21,20 +21,22 @@ export function weekStart(date) {
   return d;
 }
 
-// Recebe todas as reservas; só as que já terminaram contam. A semana atual
-// ainda sem treino não quebra a sequência.
-export function weekStreak(reservations, now = new Date()) {
-  const weeks = new Set(
-    reservations
-      .filter((r) => slotEnd(r) <= now)
-      .map((r) => weekStart(parseDay(r.date)).getTime()),
+// Dias seguidos de treino. Recebe todas as reservas; só as que já terminaram
+// contam. Hoje ainda sem treino não quebra a ofensiva; ontem sem treino, sim.
+export function dayStreak(reservations, now = new Date()) {
+  const days = new Set(
+    reservations.filter((r) => slotEnd(r) <= now).map((r) => r.date),
   );
-  let cursor = weekStart(now);
-  if (!weeks.has(cursor.getTime())) cursor = addDays(cursor, -7);
+  let cursor = now;
+  if (!days.has(formatDate(cursor))) cursor = addDays(cursor, -1);
   let count = 0;
-  while (weeks.has(cursor.getTime())) {
+  while (days.has(formatDate(cursor))) {
     count++;
-    cursor = addDays(cursor, -7);
+    cursor = addDays(cursor, -1);
   }
   return count;
+}
+
+export function streakLabel(streak) {
+  return streak === 1 ? "1 dia, não pare agora" : `${streak} dias sem parar`;
 }

@@ -66,20 +66,15 @@ function somarDias(data: string, dias: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function segundaDaSemana(data: string): string {
-  const dia = new Date(`${data}T00:00:00Z`).getUTCDay();
-  return somarDias(data, -((dia + 6) % 7));
-}
-
-// Semanas seguidas com treino até a semana passada; só é usada para quem
-// ainda não treinou nesta. Mesma regra de src/utils/streak.js.
-function contarSequencia(datas: string[], hoje: string): number {
-  const semanas = new Set(datas.map(segundaDaSemana));
-  let cursor = somarDias(segundaDaSemana(hoje), -7);
+// Ofensiva: dias seguidos com treino até ontem (quem recebe o incentivo ainda
+// não treinou hoje). Mesma regra de src/utils/streak.js.
+function contarOfensiva(datas: string[], hoje: string): number {
+  const dias = new Set(datas);
+  let cursor = somarDias(hoje, -1);
   let total = 0;
-  while (semanas.has(cursor)) {
+  while (dias.has(cursor)) {
     total++;
-    cursor = somarDias(cursor, -7);
+    cursor = somarDias(cursor, -1);
   }
   return total;
 }
@@ -105,30 +100,17 @@ function textoDoIncentivo(dia: number, datas: string[], hoje: string) {
     };
   }
 
-  // Já treinou nesta semana: a sequência está garantida, é só um convite
-  if (datas[0] >= segundaDaSemana(hoje)) {
-    const quando = datas[0] === somarDias(hoje, -1)
-      ? "ontem"
-      : `há ${tempoParado(datas[0], hoje)}`;
+  const ofensiva = contarOfensiva(datas, hoje);
+  if (ofensiva > 0) {
+    const dias = ofensiva === 1 ? "1 dia" : `${ofensiva} dias`;
     return {
-      title: aindaNao,
-      body: `Seu último treino foi ${quando}. Bora mais um? 💪`,
+      title: "Sua ofensiva está em risco 🔥",
+      body: `${aindaNao}. Treine para não perder sua ofensiva de ${dias}.`,
     };
   }
 
   const parado = `Faz ${tempoParado(datas[0], hoje)} que você não treina`;
-  const sequencia = contarSequencia(datas, hoje);
-  const semanas = sequencia === 1 ? "1 semana" : `${sequencia} semanas`;
-  if (sequencia > 0 && dia === 5) {
-    return {
-      title: "Sua sequência está em risco 🔥",
-      body: `${parado}. Treine até domingo para chegar a ${sequencia + 1} semanas seguidas.`,
-    };
-  }
-
-  const convite = sequencia > 0
-    ? `Bora treinar? Sua sequência está em ${semanas}. 🔥`
-    : "Bora treinar? Reserve seu horário. 💪";
+  const convite = "Bora treinar? Reserve seu horário. 💪";
   return dia % 2 === 0
     ? { title: parado, body: convite }
     : { title: aindaNao, body: `${parado}. ${convite}` };

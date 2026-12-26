@@ -63,7 +63,7 @@
   color: var(--page-bg);
 }
 
-/* A semana: sequência, os sete dias e os totais num bloco só */
+/* A semana: ofensiva, os sete dias e os totais num bloco só */
 .pf-week {
   border: 1px solid var(--panel-border);
   border-radius: 18px;

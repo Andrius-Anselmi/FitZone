@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getCurrentUser, logout } from "../services/authService";
 import { timeSlots } from "../models/timeSlots";
 import SplashScreen from "./SplashScreen";
+import FlameIcon from "./FlameIcon";
 import {
   SunIcon,
   MoonIcon,
@@ -17,8 +18,10 @@ import { usePushReminder } from "../hooks/usePushReminder";
 import { REMINDER_DISMISSED_KEY } from "../services/pushService";
 import "./HomeScreen.css";
 import { formatDate, formatLongDate } from "../utils/dates";
+import { weekStreak } from "../utils/streak";
 import {
   listenToDayReservations,
+  getUserReservations,
   createReservation,
   cancelReservation,
   listenToDayBlocks,
@@ -69,7 +72,7 @@ export function DumbbellIcon({ size = 22 }) {
   );
 }
 
-export default function HomeScreen({ active = true }) {
+export default function HomeScreen({ active = true, onOpenProfile }) {
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const [selectedDay, setSelectedDay] = useState(formatDate(new Date()));
@@ -92,6 +95,7 @@ export default function HomeScreen({ active = true }) {
   });
 
   const [showPast, setShowPast] = useState(false);
+  const [streak, setStreak] = useState(null); // null: ainda não carregou
   const reminder = usePushReminder(active);
   const [reminderDismissed, setReminderDismissed] = useState(false);
   // Relido a cada render: a aba Você também grava quando desliga
@@ -325,6 +329,20 @@ export default function HomeScreen({ active = true }) {
       setLoadingUser(false);
     });
   }, []);
+
+  // Refeita a cada vez que a aba abre, porque um treino pode ter terminado.
+  // Se falhar, a chama só não aparece: a tela funciona sem ela.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!active || !userId) return;
+    let cancelled = false;
+    getUserReservations(userId)
+      .then((list) => !cancelled && setStreak(weekStreak(list)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [active, userId]);
 
   useEffect(() => {
     const stopListening = listenToDayReservations(selectedDay, setReservations);
@@ -736,6 +754,19 @@ export default function HomeScreen({ active = true }) {
             </p>
           </div>
           <div className="app-header-actions">
+            {streak !== null && (
+              <button
+                type="button"
+                className="streak-button"
+                onClick={onOpenProfile}
+                aria-label={`${streak} ${
+                  streak === 1 ? "semana seguida" : "semanas seguidas"
+                } de treino. Abrir a aba Você`}
+              >
+                <FlameIcon size={22} muted={streak === 0} />
+                {streak}
+              </button>
+            )}
             <button
               type="button"
               className="icon-button"
@@ -792,7 +823,10 @@ export default function HomeScreen({ active = true }) {
             </span>
             <div className="reminder-text">
               <strong>Lembrete do treino</strong>
-              <span>Receba um aviso 15 minutos antes de cada reserva.</span>
+              <span>
+                Receba um aviso 15 minutos antes de cada reserva e um incentivo
+                nos dias de semana em que ainda não treinou.
+              </span>
             </div>
             <div className="reminder-actions">
               <button

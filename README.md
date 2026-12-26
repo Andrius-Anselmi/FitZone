@@ -168,6 +168,7 @@ sequenceDiagram
 | Horário bloqueado | Indisponível para moradores |
 | Cancelamento | Só **antes do início** do horário |
 | Lembrete por push | **15 min** antes do início |
+| Incentivo por push | Seg a sex às **18h**, só para quem não treinou no dia nem tem treino marcado |
 | Treino concluído | Conta após o **horário de término** |
 | Semanas seguidas | Semanas (seg a dom) com **≥ 1 treino concluído** |
 
@@ -228,7 +229,8 @@ flowchart TB
 | Tabela `push_inscricoes` | Celulares que ativaram o lembrete |
 | Tabela `lembretes_enviados` | Evita lembrete repetido |
 | RPC `salvar_inscricao_push` / `remover_inscricao_push` | Liga e desliga o lembrete do usuário logado |
-| Edge Function `lembrete-reservas` | Envia o lembrete por push; o `pg_cron` chama a cada 5 min |
+| RPC `ler_incentivo_push` / `definir_incentivo_push` | Consulta e muda o incentivo "bora treinar" do celular |
+| Edge Function `lembrete-reservas` | Envia o lembrete e o incentivo por push; o `pg_cron` chama a cada 5 min |
 
 Os scripts SQL de regras de acesso, cancelamento e lembretes estão em [`docs/sql/`](docs/sql/), com os passos e os comandos para desfazer.
 
@@ -334,6 +336,7 @@ npm run dev
 - [x] Histórico por semana e por mês
 - [x] Anotação por treino
 - [x] Lembrete por push 15 minutos antes do horário reservado
+- [x] Incentivo por push nos dias de semana, para quem ainda não treinou
 - [x] Histórico semanal de uso para a administração
 
 **Próximos passos**

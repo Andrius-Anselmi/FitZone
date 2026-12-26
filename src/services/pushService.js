@@ -88,6 +88,33 @@ export async function enablePush() {
   syncedThisSession = true;
 }
 
+async function currentEndpoint() {
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  return subscription?.endpoint;
+}
+
+// Incentivo "bora treinar" neste celular: true, false, ou null quando ainda
+// não há inscrição gravada (ou o banco ainda não tem a função).
+export async function getNudge() {
+  const endpoint = await currentEndpoint();
+  if (!endpoint) return null;
+  const { data, error } = await supabase.rpc("ler_incentivo_push", {
+    p_endpoint: endpoint,
+  });
+  return error ? null : data;
+}
+
+export async function saveNudge(enabled) {
+  const { data, error } = await supabase.rpc("definir_incentivo_push", {
+    p_endpoint: await currentEndpoint(),
+    p_ativo: enabled,
+  });
+  if (error) throw error;
+  if (data === null) throw new Error("Ative o lembrete neste celular antes.");
+  return data;
+}
+
 export async function disablePush() {
   const registration = await navigator.serviceWorker.getRegistration();
   const subscription = registration

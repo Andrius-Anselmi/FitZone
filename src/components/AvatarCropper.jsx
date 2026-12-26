@@ -110,13 +110,13 @@ export default function AvatarCropper({ file, onCancel, onConfirm }) {
 
   return (
     <div
-      className="crop-backdrop"
+      className="modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Ajustar foto de perfil"
     >
-      <div className="crop-sheet">
-        <h3 className="crop-title">Ajustar foto</h3>
+      <div className="modal-content">
+        <h3>Ajustar foto</h3>
 
         <div
           ref={stageRef}
@@ -164,13 +164,13 @@ export default function AvatarCropper({ file, onCancel, onConfirm }) {
           aria-label="Zoom"
         />
 
-        <div className="pf-editor-actions">
-          <button type="button" className="pf-btn" onClick={onCancel}>
+        <div className="modal-buttons">
+          <button type="button" className="button-secondary" onClick={onCancel}>
             Cancelar
           </button>
           <button
             type="button"
-            className="pf-btn pf-btn-primary"
+            className="button-primary"
             onClick={confirm}
           >
             Usar foto

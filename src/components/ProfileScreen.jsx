@@ -1,14 +1,24 @@
+// Aba "Você": a semana de treinos, os próximos horários marcados (com o
+// lembrete) e os treinos feitos, mês a mês, com as anotações. Reaproveita o
+// cabeçalho e a lista agrupada da tela de Horários (HomeScreen.css).
 import { useEffect, useMemo, useState } from "react";
 import { getCurrentUser } from "../services/authService";
 import { getUserReservations } from "../services/reservationsService";
 import { getPhoto, savePhotoData } from "../services/activityPhotos";
 import AvatarCropper from "./AvatarCropper";
 import { getNote, saveNote } from "../services/activityNotes";
-import DumbbellIcon from "./DumbbellIcon";
 import FlameIcon from "./FlameIcon";
-import { BellIcon } from "./icons";
+import {
+  BellIcon,
+  CameraIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  MegaphoneIcon,
+} from "./icons";
 import { usePushReminder } from "../hooks/usePushReminder";
 import { REMINDER_DISMISSED_KEY } from "../services/pushService";
+import { addDays, formatDate, formatLongDate, MONTHS } from "../utils/dates";
+import { parseDay, slotEnd, weekStart, weekStreak } from "../utils/streak";
 import "./ProfileScreen.css";
 
 const REMINDER_HINTS = {
@@ -20,50 +30,6 @@ const REMINDER_HINTS = {
 };
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const WEEK_LABELS = ["S", "T", "Q", "Q", "S", "S", "D"]; // seg → dom
-const MONTHS = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-];
-
-function parseDay(str) {
-  return new Date(`${str}T00:00:00`);
-}
-
-function slotEnd(r) {
-  const d = new Date(`${r.date}T${r.endTime}:00`);
-  if (r.endTime <= r.startTime) d.setDate(d.getDate() + 1);
-  return d;
-}
-
-function weekStart(date) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d;
-}
-
-function weekStreak(done) {
-  const weeks = new Set(done.map((r) => weekStart(parseDay(r.date)).getTime()));
-  const cursor = weekStart(new Date());
-  if (!weeks.has(cursor.getTime())) cursor.setDate(cursor.getDate() - 7);
-  let count = 0;
-  while (weeks.has(cursor.getTime())) {
-    count++;
-    cursor.setDate(cursor.getDate() - 7);
-  }
-  return count;
-}
 
 function initials(name = "") {
   const parts = name.trim().split(/\s+/);
@@ -91,15 +57,44 @@ function FilePick({ onFile, className, children, label }) {
   );
 }
 
+// Linha com interruptor. `checked` null: só o texto, sem interruptor (ex.:
+// notificações bloqueadas no celular).
+function SwitchRow({ Icon, title, hint, checked, disabled, onToggle }) {
+  return (
+    <li className="slot pf-reminder">
+      <span className="pf-reminder-icon">
+        <Icon size={20} />
+      </span>
+      <span className="pf-reminder-text">
+        <strong>{title}</strong>
+        <span>{hint}</span>
+      </span>
+      {checked !== null && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          aria-label={title}
+          className={`pf-switch ${checked ? "is-on" : ""}`}
+          disabled={disabled}
+          onClick={onToggle}
+        >
+          <span />
+        </button>
+      )}
+    </li>
+  );
+}
+
 export default function ProfileScreen({ active }) {
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [theme, setTheme] = useState("light");
   const [avatar, setAvatar] = useState(null);
   const [cropFile, setCropFile] = useState(null);
-  const [openMonths, setOpenMonths] = useState({}); // { [chaveMes]: true }
+  // { [chaveMes]: bool }. Sem valor, vale o padrão: só o mês mais recente aberto
+  const [openMonths, setOpenMonths] = useState({});
   const [notes, setNotes] = useState({}); // { [idReserva]: texto }
   const [openId, setOpenId] = useState(null); // treino expandido
   const [mode, setMode] = useState("read"); // "read" | "edit"
@@ -117,10 +112,13 @@ export default function ProfileScreen({ active }) {
     else if (turningOff) localStorage.setItem(REMINDER_DISMISSED_KEY, "1");
   }
 
+  async function toggleNudge() {
+    const failure = await reminder.setNudge(!reminder.nudge);
+    if (failure) flash(failure);
+  }
+
   useEffect(() => {
     if (!active) return;
-    setTheme(localStorage.getItem("homeTheme") || "light");
-
     let cancelled = false;
     (async () => {
       try {
@@ -188,119 +186,103 @@ export default function ProfileScreen({ active }) {
     }
   }
 
-  const { done, months, thisWeek, monthCount, weekDays } = useMemo(() => {
+  const { total, months, upcoming, monthCount, weekDays, streak } = useMemo(() => {
     const now = new Date();
     const finished = items.filter((r) => slotEnd(r) <= now);
+    // A lista vem do mais novo para o mais antigo; o próximo treino vem primeiro
+    const next = items.filter((r) => slotEnd(r) > now).reverse();
 
-    const start = weekStart(now);
-    const thisWeek = [];
     const grouped = [];
-    items.forEach((r) => {
-      const row = { ...r, upcoming: slotEnd(r) > now };
+    finished.forEach((r) => {
       const d = parseDay(r.date);
-      if (weekStart(d).getTime() === start.getTime()) {
-        thisWeek.push(row);
-        return; // a semana atual aparece no topo, fora dos meses
-      }
       const key = `${d.getFullYear()}-${d.getMonth()}`;
       let group = grouped.find((g) => g.key === key);
       if (!group) {
-        group = {
-          key,
-          label: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
-          rows: [],
-        };
+        const year =
+          d.getFullYear() === now.getFullYear() ? "" : ` de ${d.getFullYear()}`;
+        group = { key, label: `${MONTHS[d.getMonth()]}${year}`, rows: [] };
         grouped.push(group);
       }
-      group.rows.push(row);
+      group.rows.push(r);
     });
 
-    const thisMonth = finished.filter((r) => {
-      const d = parseDay(r.date);
-      return (
-        d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-      );
-    }).length;
-
-    // Faixa seg → dom da semana atual
+    const currentKey = `${now.getFullYear()}-${now.getMonth()}`;
+    const today = formatDate(now);
+    const start = weekStart(now);
     const week = Array.from({ length: 7 }, (_, i) => {
-      const day = new Date(start);
-      day.setDate(start.getDate() + i);
-      const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+      const day = addDays(start, i);
+      const iso = formatDate(day);
       return {
-        label: WEEK_LABELS[i],
+        iso,
+        label: iso === today ? "hoje" : WEEKDAYS[day.getDay()],
+        number: day.getDate(),
         trained: finished.some((r) => r.date === iso),
-        booked: items.some((r) => r.date === iso && slotEnd(r) > now),
-        today: day.toDateString() === now.toDateString(),
+        booked: next.some((r) => r.date === iso),
+        today: iso === today,
       };
     });
 
     return {
-      done: finished,
+      total: finished.length,
       months: grouped,
-      thisWeek,
-      monthCount: thisMonth,
+      upcoming: next,
+      monthCount: grouped.find((g) => g.key === currentKey)?.rows.length || 0,
       weekDays: week,
+      streak: weekStreak(items, now),
     };
   }, [items]);
 
-  const streak = weekStreak(done);
+  // O tema é escolhido na tela de Horários; relido sempre que a aba muda
+  const theme = localStorage.getItem("homeTheme") || "light";
+  const ready = !loading && !error;
+  const canSwitch = reminder.status === "on" || reminder.status === "off";
 
-  function renderCard(r) {
+  function renderDate(r) {
     const d = parseDay(r.date);
+    return (
+      <span className="slot-time pf-date">
+        <strong>{d.getDate()}</strong>
+        <small>{WEEKDAYS[d.getDay()]}</small>
+      </span>
+    );
+  }
+
+  function renderDone(r) {
     const note = notes[r.id];
     const open = openId === r.id;
-    const canOpen = !r.upcoming;
     return (
-      <article key={r.id} className="slot-card-v2 pf-card">
-        <div
-          className={`sc-row ${canOpen ? "pf-row" : ""}`}
-          {...(canOpen && {
-            role: "button",
-            tabIndex: 0,
-            "aria-expanded": open,
-            onClick: () => toggleRow(r),
-            onKeyDown: (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                toggleRow(r);
-              }
-            },
-          })}
+      <li key={r.id} className={`slot ${open ? "is-open" : ""}`}>
+        <button
+          type="button"
+          className="slot-row pf-row"
+          aria-expanded={open}
+          aria-label={`${formatLongDate(r.date)}, ${r.startTime} às ${r.endTime}. ${
+            note ? "Ver anotação" : "Anotar treino"
+          }`}
+          onClick={() => toggleRow(r)}
         >
-          <div
-            className={`sc-badge ${
-              r.upcoming ? "sc-badge-mine" : "sc-badge-available"
-            }`}
-          >
-            <DumbbellIcon />
-          </div>
-          <div className="sc-main">
-            <div className="sc-title">
-              {WEEKDAYS[d.getDay()]}, {d.getDate()} de {MONTHS[d.getMonth()]}
-            </div>
-            <div className="sc-subtitle">
-              {r.startTime}–{r.endTime}
-            </div>
-          </div>
-          {r.upcoming && <div className="sc-pill sc-pill-mine">agendado</div>}
-          {canOpen && !note && !open && <span className="pf-add">Anotar</span>}
-          {canOpen && (note || open) && (
-            <span
-              className={`pf-chevron ${open ? "is-open" : ""} ${
-                note ? "has-note" : ""
-              }`}
-              aria-hidden="true"
-            />
+          {renderDate(r)}
+          <span className="slot-info pf-info">
+            <span className="pf-hours">
+              {r.startTime} às {r.endTime}
+            </span>
+            {note && !open && <span className="pf-preview">{note}</span>}
+          </span>
+          {note || open ? (
+            <span className="pf-chevron">
+              <ChevronDownIcon size={18} />
+            </span>
+          ) : (
+            <span className="pf-add">Anotar</span>
           )}
-        </div>
+        </button>
 
         {open && mode === "read" && (
           <div className="pf-body">
             <p className="pf-note">{note}</p>
             <button
               type="button"
-              className="pf-link"
+              className="slot-action"
               onClick={() => setMode("edit")}
             >
               Editar anotação
@@ -309,26 +291,28 @@ export default function ProfileScreen({ active }) {
         )}
 
         {open && mode === "edit" && (
-          <div className="pf-body pf-editor">
+          <div className="pf-body">
             <textarea
+              className="pf-textarea"
               autoFocus
               rows={4}
               maxLength={600}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Como foi o treino? Ex.: perna, agachamento 4x8, leg press, stiff"
+              aria-label="Anotação do treino"
+              placeholder="Ex.: perna, agachamento 4x8, leg press, stiff"
             />
             <div className="pf-editor-actions">
               <button
                 type="button"
-                className="pf-btn"
+                className="slot-action"
                 onClick={() => (note ? setMode("read") : setOpenId(null))}
               >
                 Cancelar
               </button>
               <button
                 type="button"
-                className="pf-btn pf-btn-primary"
+                className="slot-action pf-save"
                 onClick={() => submitNote(r.id)}
               >
                 Salvar
@@ -336,135 +320,174 @@ export default function ProfileScreen({ active }) {
             </div>
           </div>
         )}
-      </article>
+      </li>
     );
   }
 
   return (
     <div className="home-container profile-screen" data-theme={theme}>
-      <header className="pf-hero">
-        <FilePick
-          className="pf-avatar"
-          label="Trocar foto de perfil"
-          onFile={setCropFile}
-        >
-          {avatar ? (
-            <img src={avatar} alt="" />
-          ) : (
-            <span>{initials(user?.name)}</span>
-          )}
-          <span className="pf-avatar-cam" aria-hidden="true">
-            +
-          </span>
-        </FilePick>
-
-        <div className="pf-id">
-          <h2 className="pf-name">{user?.name || " "}</h2>
-          <div className="pf-apt">{user ? `Apto ${user.apartment}` : " "}</div>
+      <header className="app-header">
+        <div className="app-header-row pf-header-row">
+          <div className="pf-id">
+            <h1
+              className={`app-title pf-name ${
+                user?.name?.length > 24 ? "is-long" : ""
+              }`}
+            >
+              {user?.name || "Você"}
+            </h1>
+            <p className="app-subtitle">
+              {user ? `Apto ${user.apartment}` : "\u00a0"}
+            </p>
+          </div>
+          <FilePick
+            className="pf-avatar"
+            label="Trocar foto de perfil"
+            onFile={setCropFile}
+          >
+            {avatar ? (
+              <img src={avatar} alt="" />
+            ) : (
+              <span>{initials(user?.name)}</span>
+            )}
+            <span className="pf-avatar-cam">
+              <CameraIcon size={14} />
+            </span>
+          </FilePick>
         </div>
       </header>
 
-      <section className="pf-stats" aria-label="Resumo">
-        <div className="pf-stat">
-          <strong>{done.length}</strong>
-          <span>{done.length === 1 ? "treino" : "treinos"}</span>
-        </div>
-        <div className="pf-stat">
-          <strong>{monthCount}</strong>
-          <span>no mês</span>
-        </div>
-        <div className="pf-stat pf-stat-streak">
-          <strong>
-            <FlameIcon size={26} muted={streak === 0} />
-            {streak}
-          </strong>
-          <span>{streak === 1 ? "semana seguida" : "semanas seguidas"}</span>
-        </div>
-      </section>
-
-      <section className="pf-week" aria-label="Sua semana">
-        {weekDays.map((d, i) => (
-          <div key={i} className="pf-day">
-            <span
-              className={`pf-dot ${d.trained ? "is-done" : ""} ${
-                d.booked ? "is-booked" : ""
-              } ${d.today ? "is-today" : ""}`}
-            >
-              {d.trained && <DumbbellIcon />}
-            </span>
-            <span className="pf-day-label">{d.label}</span>
-          </div>
-        ))}
-      </section>
-
-      <section className="pf-reminder" aria-label="Lembrete do treino">
-        <span className="pf-reminder-icon">
-          <BellIcon size={20} />
-        </span>
-        <div className="pf-reminder-text">
-          <strong>Lembrete 15 minutos antes</strong>
-          <span>{REMINDER_HINTS[reminder.status]}</span>
-        </div>
-        {(reminder.status === "on" || reminder.status === "off") && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={reminder.status === "on"}
-            aria-label="Lembrete 15 minutos antes do treino"
-            className={`pf-switch ${reminder.status === "on" ? "is-on" : ""}`}
-            disabled={reminder.busy}
-            onClick={toggleReminder}
-          >
-            <span />
-          </button>
+      <main className="home-body">
+        {loading && (
+          <span className="hs-skel pf-skel-week" aria-hidden="true" />
         )}
-      </section>
 
-      <div className="profile-section">
-        {loading && <p className="profile-empty">Carregando histórico...</p>}
-        {error && <p className="profile-empty">{error}</p>}
-        {!loading && !error && months.length === 0 && thisWeek.length === 0 && (
-          <p className="profile-empty">
-            Você ainda não tem treinos. Reserve um horário na aba Horários.
+        {error && (
+          <p className="hs-message hs-error">
+            Não foi possível carregar seus treinos: {error}
           </p>
         )}
 
-        {thisWeek.length > 0 && (
-          <div className="profile-month-block">
-            <div className="profile-month">
-              <span>esta semana</span>
-              <span>{thisWeek.length}</span>
-            </div>
-            {thisWeek.map(renderCard)}
-          </div>
+        {ready && (
+          <section className="pf-week" aria-label="Sua semana">
+            <p className="pf-streak">
+              <FlameIcon size={30} muted={streak === 0} />
+              {streak === 0
+                ? "Treine esta semana para começar uma sequência"
+                : streak === 1
+                  ? "1 semana seguida"
+                  : `${streak} semanas seguidas`}
+            </p>
+            <ol className="pf-days">
+              {weekDays.map((d) => (
+                <li
+                  key={d.iso}
+                  className={`pf-day ${d.trained ? "is-done" : ""} ${
+                    d.booked ? "is-booked" : ""
+                  } ${d.today ? "is-today" : ""}`}
+                >
+                  <span className="pf-day-label">{d.label}</span>
+                  <span className="pf-day-mark">
+                    {d.trained ? <CheckIcon size={18} /> : d.number}
+                  </span>
+                  <span className="pf-sr">
+                    {d.trained ? "treinou" : d.booked ? "treino marcado" : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {total > 0 && (
+              <p className="pf-totals">
+                <span>
+                  <strong>{monthCount}</strong> neste mês
+                </span>
+                <span>
+                  <strong>{total}</strong> no total
+                </span>
+              </p>
+            )}
+          </section>
         )}
 
-        {months.map((m) => {
-          const isOpen = !!openMonths[m.key];
-          return (
-            <div key={m.key} className="profile-month-block">
-              <button
-                type="button"
-                className="profile-month pf-month-toggle"
-                aria-expanded={isOpen}
-                onClick={() =>
-                  setOpenMonths((o) => ({ ...o, [m.key]: !o[m.key] }))
-                }
-              >
-                <span>{m.label}</span>
-                <span className="pf-month-end">
-                  {m.rows.length}
-                  <span
-                    className={`pf-chevron ${isOpen ? "is-open" : ""}`}
-                    aria-hidden="true"
-                  />
-                </span>
-              </button>
-              {isOpen && m.rows.map(renderCard)}
+        <div className="day-heading">
+          <h2>Próximos treinos</h2>
+        </div>
+        <ul className="slot-group">
+          {loading && (
+            <li className="slot pf-upcoming" aria-hidden="true">
+              <span className="hs-skel pf-skel-line" />
+            </li>
+          )}
+          {ready && upcoming.length === 0 && (
+            <li className="slot pf-empty">
+              Nenhum treino marcado. Reserve um horário na aba Horários.
+            </li>
+          )}
+          {upcoming.map((r) => (
+            <li key={r.id} className="slot pf-upcoming">
+              {renderDate(r)}
+              <span className="slot-info pf-hours">
+                {r.startTime} às {r.endTime}
+              </span>
+              <span className="slot-tag">
+                <CheckIcon size={14} />
+                Reservado
+              </span>
+            </li>
+          ))}
+          <SwitchRow
+            Icon={BellIcon}
+            title="Lembrete 15 minutos antes"
+            hint={REMINDER_HINTS[reminder.status]}
+            checked={canSwitch ? reminder.status === "on" : null}
+            disabled={reminder.busy}
+            onToggle={toggleReminder}
+          />
+          {reminder.status === "on" && reminder.nudge !== null && (
+            <SwitchRow
+              Icon={MegaphoneIcon}
+              title="Bora treinar"
+              hint="Um aviso às 18h, de segunda a sexta, se você ainda não treinou."
+              checked={reminder.nudge}
+              disabled={reminder.busy}
+              onToggle={toggleNudge}
+            />
+          )}
+        </ul>
+
+        {ready && months.length > 0 && (
+          <>
+            <div className="day-heading">
+              <h2>Treinos feitos</h2>
             </div>
-          );
-        })}
-      </div>
+            {months.map((m, i) => {
+              const isOpen = openMonths[m.key] ?? i === 0;
+              return (
+                <section key={m.key} className="slot-group">
+                  <button
+                    type="button"
+                    className={`pf-month ${isOpen ? "is-open" : ""}`}
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpenMonths((o) => ({ ...o, [m.key]: !isOpen }))
+                    }
+                  >
+                    <span className="pf-month-name">{m.label}</span>
+                    <span className="pf-month-count">
+                      {m.rows.length}{" "}
+                      {m.rows.length === 1 ? "treino" : "treinos"}
+                    </span>
+                    <ChevronDownIcon size={18} />
+                  </button>
+                  {isOpen && (
+                    <ul className="pf-month-rows">{m.rows.map(renderDone)}</ul>
+                  )}
+                </section>
+              );
+            })}
+          </>
+        )}
+      </main>
 
       {cropFile && (
         <AvatarCropper
@@ -475,7 +498,7 @@ export default function ProfileScreen({ active }) {
       )}
 
       {toast && (
-        <div className="pf-toast" role="status">
+        <div className="toast" role="status">
           {toast}
         </div>
       )}

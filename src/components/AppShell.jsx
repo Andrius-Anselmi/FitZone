@@ -83,7 +83,10 @@ export default function AppShell() {
   return (
     <>
       <div hidden={tab !== "home"}>
-        <HomeScreen active={tab === "home"} />
+        <HomeScreen
+          active={tab === "home"}
+          onOpenProfile={() => setTab("profile")}
+        />
       </div>
       {isAdmin && (
         <div hidden={tab !== "history"}>

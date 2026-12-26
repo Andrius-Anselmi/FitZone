@@ -1,38 +1,44 @@
-/* Só o que é novo. Os estilos de .slot-card-v2, .sc-* e .profile-month continuam os seus. */
+/* Aba Você. O cabeçalho, a lista agrupada, os botões e as etiquetas vêm da
+   tela de Horários (HomeScreen.css); aqui fica só o que é desta tela. */
 .profile-screen {
-  --pf-accent: #e8a23c;
-  --pf-surface: rgba(255, 255, 255, 0.05);
-  --pf-line: rgba(255, 255, 255, 0.1);
-  --pf-muted: rgba(255, 255, 255, 0.55);
+  /* Âmbar mais escuro no claro: o #e8a33d some como texto sobre branco */
+  --accent-text: #9a6514;
 }
-.profile-screen[data-theme="light"] {
-  --pf-surface: rgba(0, 0, 0, 0.04);
-  --pf-line: rgba(0, 0, 0, 0.1);
-  --pf-muted: rgba(0, 0, 0, 0.55);
+.profile-screen[data-theme="dark"] {
+  --accent-text: #e8a33d;
+}
+.profile-screen .slot-tag {
+  color: var(--accent-text);
 }
 
-/* Topo */
-.pf-hero {
-  display: flex;
+/* Cabeçalho: o nome no lugar do título e a foto no lugar dos botões */
+.pf-header-row {
   align-items: center;
-  gap: 16px;
-  padding: calc(env(safe-area-inset-top) + 20px) 20px 18px;
+}
+.pf-id {
+  min-width: 0;
+}
+.pf-name {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+/* Nome completo comprido: menor, para não empurrar a semana para baixo */
+.pf-name.is-long {
+  font-size: 21px;
+  line-height: 1.2;
 }
 .pf-avatar {
   position: relative;
   flex: none;
-  box-sizing: border-box;
-  width: 84px;
-  height: 84px;
-  min-width: 84px;
-  min-height: 84px;
-  border-radius: 50%;
-  background: var(--pf-accent);
-  color: #1b1304;
-  font-size: 32px;
-  font-weight: 700;
+  width: 72px;
+  height: 72px;
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 26px;
+  font-weight: 800;
   cursor: pointer;
 }
 .pf-avatar img {
@@ -45,235 +51,312 @@
 }
 .pf-avatar-cam {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  color: #1b1304;
-  font-size: 18px;
-  line-height: 26px;
-  text-align: center;
-  border: 2px solid #0c0f17;
-}
-.pf-avatar:focus-within {
-  outline: 2px solid var(--pf-accent);
-  outline-offset: 3px;
-}
-.pf-name {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-}
-.pf-apt {
-  margin-top: 2px;
-  color: var(--pf-muted);
-  font-size: 14px;
-}
-
-/* Números */
-.pf-stats {
-  padding-inline: 20px;
+  right: -4px;
+  bottom: -4px;
+  width: 28px;
+  height: 28px;
   display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr;
-  border-block: 1px solid var(--pf-line);
-}
-.pf-stat {
-  padding: 14px 0 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.pf-stat + .pf-stat {
-  padding-left: 16px;
-  border-left: 1px solid var(--pf-line);
-}
-.pf-stat strong {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.pf-stat span {
-  font-size: 12.5px;
-  color: var(--pf-muted);
+  place-items: center;
+  border: 2px solid var(--page-bg);
+  border-radius: 50%;
+  background: var(--page-text);
+  color: var(--page-bg);
 }
 
-/* Faixa da semana: o destaque da tela */
+/* A semana: sequência, os sete dias e os totais num bloco só */
 .pf-week {
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background: var(--panel-bg);
+}
+.pf-streak {
   display: flex;
-  justify-content: space-between;
-  padding: 16px 20px 22px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.pf-streak svg {
+  flex: none;
+}
+.pf-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 14px 8px 16px;
+  list-style: none;
 }
 .pf-day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
-.pf-dot {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--pf-surface);
-  color: #1b1304;
-}
-.pf-dot svg {
-  width: 20px;
-  height: 20px;
-}
-.pf-dot.is-done {
-  background: var(--pf-accent);
-}
-.pf-dot.is-booked {
-  box-shadow: inset 0 0 0 2px var(--pf-accent);
-}
-.pf-dot.is-today:not(.is-done) {
-  box-shadow: inset 0 0 0 2px var(--pf-muted);
-}
 .pf-day-label {
   font-size: 12px;
-  color: var(--pf-muted);
+  color: var(--page-text-muted);
+}
+.pf-day-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--page-text-muted);
+}
+.pf-day.is-today .pf-day-label {
+  font-weight: 700;
+  color: var(--page-text);
+}
+.pf-day.is-today .pf-day-mark {
+  background: var(--press);
+  color: var(--page-text);
+}
+.pf-day.is-booked .pf-day-mark {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--page-text);
+}
+.pf-day.is-done .pf-day-mark {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.pf-totals {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--panel-border);
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+.pf-totals strong {
+  color: var(--page-text);
+}
+/* Só para leitor de tela */
+.pf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-/* Cartão com anotação */
-.pf-add {
+/* Linhas: o dia ocupa o lugar da hora na lista de Horários */
+.pf-date {
+  width: 36px;
+  line-height: 1.25;
+}
+.pf-hours {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pf-upcoming,
+.pf-reminder {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 12px 16px;
+}
+.pf-empty {
+  padding: 18px 16px;
+  font-size: 14px;
+  color: var(--page-text-muted);
+}
+
+/* Lembrete por push: última linha do bloco dos próximos treinos */
+.pf-reminder-icon {
   flex: none;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px dashed var(--pf-muted);
-  background: transparent;
-  color: var(--pf-muted);
-  font: inherit;
+  width: 36px;
+  color: var(--accent-text);
+  display: grid;
+}
+.pf-reminder-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pf-reminder-text strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pf-reminder-text span {
   font-size: 13px;
+  color: var(--page-text-muted);
+}
+.pf-switch {
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pf-switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.pf-switch.is-on {
+  background: var(--accent);
+}
+.pf-switch.is-on span {
+  transform: translateX(20px);
+}
+.pf-switch:disabled {
+  opacity: 0.6;
+}
+
+/* Treinos feitos, um bloco por mês */
+.pf-month {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  background: none;
+  color: var(--page-text-muted);
+  text-align: left;
   cursor: pointer;
 }
-.pf-add:focus-visible,
-.pf-btn:focus-visible,
-.pf-editor textarea:focus-visible {
-  outline: 2px solid var(--pf-accent);
-  outline-offset: 2px;
+.pf-month:active {
+  background: var(--press);
+}
+.pf-month-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--page-text);
+}
+.pf-month-name::first-letter {
+  text-transform: uppercase;
+}
+.pf-month-count {
+  font-size: 13px;
+}
+.pf-month svg,
+.pf-chevron svg {
+  transition: transform 0.2s;
+}
+.pf-month.is-open svg,
+.slot.is-open .pf-chevron svg {
+  transform: rotate(180deg);
+}
+.pf-month-rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--panel-border);
+  list-style: none;
+}
+/* O bloco corta o que passa da borda, então o foco fica para dentro */
+.profile-screen .pf-month:focus-visible,
+.profile-screen .pf-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 18px;
 }
 .pf-row {
-  cursor: pointer;
+  width: 100%;
+  padding-right: 14px;
 }
-.pf-row:focus-visible {
-  outline: 2px solid var(--pf-accent);
-  outline-offset: 4px;
-  border-radius: 12px;
+.pf-info {
+  gap: 2px;
 }
-.pf-body {
-  margin-top: 12px;
+.pf-preview {
+  font-size: 14px;
+  color: var(--page-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pf-chevron {
   flex: none;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
-  border-right: 2px solid var(--pf-muted);
-  border-bottom: 2px solid var(--pf-muted);
-  transform: rotate(45deg);
-  transition: transform 0.2s;
+  display: grid;
+  color: var(--page-text-muted);
 }
-.pf-chevron.has-note {
-  border-color: var(--pf-accent);
+.pf-add {
+  flex: none;
+  margin-right: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
 }
-.pf-chevron.is-open {
-  transform: rotate(-135deg);
-}
-.pf-link {
-  margin-top: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pf-accent);
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
+
+/* Anotação aberta */
+.pf-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 2px 16px 16px;
 }
 .pf-note {
   margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--pf-accent);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.pf-editor textarea {
+.pf-textarea {
   width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
   padding: 10px 12px;
-  border: 1px solid var(--pf-line);
-  border-radius: 10px;
-  background: var(--pf-surface);
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--page-bg);
+  color: var(--page-text);
+  /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
+  font-size: 16px;
   line-height: 1.5;
+  resize: none;
+}
+.pf-textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .pf-editor-actions {
+  align-self: flex-end;
   display: flex;
-  justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
 }
-.pf-btn {
-  padding: 7px 16px;
-  border: 1px solid var(--pf-line);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.pf-btn-primary {
-  background: var(--pf-accent);
-  border-color: var(--pf-accent);
-  color: #1b1304;
-  font-weight: 600;
+.pf-save {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
-.pf-toast {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: 96px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff;
-  color: #111;
-  font-size: 14px;
-  text-align: center;
+/* Carregando: blocos na altura dos reais */
+.pf-skel-week {
+  height: 174px;
+  border-radius: 18px;
+}
+.pf-skel-line {
+  flex: 1;
+  height: 18px;
 }
 
-/* Enquadramento da foto de perfil */
-.crop-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.75);
-}
-.crop-sheet {
-  width: min(100%, 380px);
-  padding: 18px;
-  border-radius: 20px;
-  background: #12151f;
-  color: #fff;
-}
-.crop-title {
-  margin: 0 0 14px;
-  font-size: 17px;
-  font-weight: 700;
-}
+/* Enquadramento da foto de perfil, dentro da folha padrão */
 .crop-stage {
+  margin-top: 16px;
   position: relative;
   width: 100%;
   aspect-ratio: 1;
@@ -308,98 +391,6 @@
 }
 .crop-zoom {
   width: 100%;
-  margin: 18px 0 14px;
-  accent-color: var(--pf-accent, #e8a23c);
-}
-
-/* Meses recolhíveis */
-.pf-month-toggle {
-  width: 100%;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pf-month-toggle:focus-visible {
-  outline: 2px solid var(--pf-accent);
-  outline-offset: 2px;
-}
-.pf-month-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pf-stat-streak strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Lembrete por push: uma linha com interruptor */
-.pf-reminder {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 18px;
-  padding: 12px 14px 12px 16px;
-  border: 1px solid var(--pf-line);
-  border-radius: 16px;
-}
-.pf-reminder-icon {
-  flex: none;
-  color: var(--pf-accent);
-  display: grid;
-}
-.pf-reminder-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.pf-reminder-text strong {
-  font-size: 15px;
-}
-.pf-reminder-text span {
-  font-size: 13px;
-  color: var(--pf-muted);
-}
-.pf-switch {
-  flex: none;
-  position: relative;
-  width: 52px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--pf-line);
-  cursor: pointer;
-  transition: background 0.2s;
-}
-.pf-switch span {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s;
-}
-.pf-switch.is-on {
-  background: var(--pf-accent);
-}
-.pf-switch.is-on span {
-  transform: translateX(20px);
-}
-.pf-switch:disabled {
-  opacity: 0.6;
-}
-.pf-switch:focus-visible {
-  outline: 2px solid var(--pf-accent);
-  outline-offset: 2px;
+  margin: 18px 0 0;
+  accent-color: var(--accent);
 }

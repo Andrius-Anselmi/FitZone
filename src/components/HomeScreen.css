@@ -59,6 +59,39 @@
   transform: scale(0.94);
 }
 
+/* Sequência de semanas: mesma altura dos botões redondos ao lado */
+.streak-button {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--page-text);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.streak-button:active {
+  transform: scale(0.94);
+}
+
+/* Celular bem estreito: título e chama menores, para caber tudo na linha */
+@media (max-width: 350px) {
+  .app-title {
+    font-size: 26px;
+  }
+  .app-header-actions {
+    gap: 6px;
+  }
+  .streak-button {
+    padding: 0 10px 0 8px;
+  }
+}
+
 /* Faixa de dias: os sete cabem na largura, sem rolagem lateral */
 .day-strip {
   position: sticky;

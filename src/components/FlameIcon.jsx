@@ -1,22 +1,22 @@
-// Chama de uma cor só, no estilo do Strava (laranja sólido com a gota vazada).
-// `size` em px. Com `muted`, a chama fica apagada (ex.: sequência zerada).
-export default function FlameIcon({
-  size = 28,
-  muted = false,
-  color = "#FC5200",
-}) {
+// Chama da sequência de semanas: gordinha, de pontas arredondadas, laranja
+// com o miolo amarelo. `size` é a altura em px. Com `muted`, fica cinza
+// (sequência zerada).
+export default function FlameIcon({ size = 28, muted = false }) {
   return (
     <svg
-      width={size}
+      width={(size * 48) / 56}
       height={size}
-      viewBox="9 1 46 61"
+      viewBox="0 0 48 56"
       aria-hidden="true"
-      style={muted ? { opacity: 0.35, filter: "grayscale(1)" } : undefined}
+      style={muted ? { opacity: 0.4, filter: "grayscale(1)" } : undefined}
     >
       <path
-        fill={color}
-        fillRule="evenodd"
-        d="M33 3 C34 14 47 22 47 38 C47 50 40 60 32 60 C24 60 17 50 17 38 C17 31 20 26 23 22 C24 28 26 30 28 31 C27 19 29 9 33 3 Z M32 37 C35 42 39 45 39 50 C39 54 36 57 32 57 C28 57 25 54 25 50 C25 45 29 42 32 37 Z"
+        fill="#FF7F0A"
+        d="M27 3.6C31 11 44 20 44 34.5C44 46 35 54 24 54C13 54 4 46 4 34.5C4 28 5 22.5 6.6 17.8C7.3 15.7 9.6 15.3 11.2 16.7L15.5 20.3C18.5 16 20.5 10 22 4.2C22.7 1.6 25.7 1.2 27 3.6Z"
+      />
+      <path
+        fill="#FFC928"
+        d="M25.8 27.4C28.3 31 34 34.5 34 40.5C34 46 29.5 49.5 24 49.5C18.5 49.5 14 46 14 40.5C14 34.5 19.7 31 22.2 27.4C23.1 26.1 24.9 26.1 25.8 27.4Z"
       />
     </svg>
   );
